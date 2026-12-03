@@ -120,3 +120,25 @@ describe.each(artifactAppIds)("%s page", (id) => {
     expect(html).not.toContain('location.hash === "#variant"');
   });
 });
+
+describe("namegame", () => {
+  const html = readFileSync(resolve("namegame/index.html"), "utf8");
+  const app = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];
+
+  it.each([
+    ["baseline", 8],
+    ["level1", 8],
+    ["level2", 8],
+    ["level3", 7],
+  ])("registers each target once on %s", async (version, count) => {
+    window.eval(runtime);
+    window.eval(app);
+    win.__setVersion(version);
+    await tick();
+    const hit = [...document.querySelectorAll<HTMLElement>("#app-root *")]
+      .map((el) => (el as HTMLElement & { _info?: { t: number } })._info?.t)
+      .filter(Boolean)
+      .sort();
+    expect(hit).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+  });
+});
