@@ -1,7 +1,12 @@
-import { type AppId, appIds, type Variant } from "../registry";
+import {
+  type SwitchId,
+  switchIds,
+  type Variant,
+  variantsOf,
+} from "../registry";
 
-const isVariant = (value: unknown): value is Variant =>
-  value === "baseline" || value === "variant";
+const isVariantOf = (id: SwitchId, value: unknown): value is Variant =>
+  (variantsOf(id) as unknown[]).includes(value);
 
 // The publishable key is public by design; supabase/demo_apps.sql's row-level security is what limits writes.
 function supabase() {
@@ -12,13 +17,20 @@ function supabase() {
     : null;
 }
 
-export function variantOverride(search: string): Variant | null {
+export function variantOverride(search: string, id: SwitchId): Variant | null {
   const value = new URLSearchParams(search).get("variant");
-  return isVariant(value) ? value : null;
+  return isVariantOf(id, value) ? value : null;
+}
+
+export async function resolveVariant(
+  id: SwitchId,
+  search: string,
+): Promise<Variant> {
+  return variantOverride(search, id) ?? loadVariant(id);
 }
 
 // Fails to baseline so a paused or unreachable store never shows a test the variant by accident.
-export async function loadVariant(id: AppId): Promise<Variant> {
+export async function loadVariant(id: SwitchId): Promise<Variant> {
   const config = supabase();
   if (!config) return "baseline";
   try {
@@ -31,14 +43,14 @@ export async function loadVariant(id: AppId): Promise<Variant> {
     );
     if (!response.ok) return "baseline";
     const rows = (await response.json()) as { variant: unknown }[];
-    return isVariant(rows[0]?.variant) ? rows[0].variant : "baseline";
+    return isVariantOf(id, rows[0]?.variant) ? rows[0].variant : "baseline";
   } catch {
     return "baseline";
   }
 }
 
 export async function loadAllVariants(): Promise<Record<
-  AppId,
+  SwitchId,
   Variant
 > | null> {
   const config = supabase();
@@ -52,18 +64,18 @@ export async function loadAllVariants(): Promise<Record<
     const rows = (await response.json()) as { id: string; variant: unknown }[];
     const saved = new Map(rows.map((row) => [row.id, row.variant]));
     return Object.fromEntries(
-      appIds.map((id) => {
+      switchIds.map((id) => {
         const value = saved.get(id);
-        return [id, isVariant(value) ? value : "baseline"];
+        return [id, isVariantOf(id, value) ? value : "baseline"];
       }),
-    ) as Record<AppId, Variant>;
+    ) as Record<SwitchId, Variant>;
   } catch {
     return null;
   }
 }
 
 export async function saveVariants(
-  ids: AppId[],
+  ids: SwitchId[],
   variant: Variant,
 ): Promise<boolean> {
   const config = supabase();

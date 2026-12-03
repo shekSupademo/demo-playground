@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Name Game: auto-update test</title>
+<style>
+  .app{--soft:color-mix(in srgb,var(--ink) 7%,transparent);--tint:color-mix(in srgb,var(--accent) 14%,transparent);display:grid;grid-template-columns:216px minmax(0,1fr);grid-template-areas:"head head" "side main";min-height:100vh;background:var(--bg);color:var(--ink)}
+  .app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* top bar */
+  .top{grid-area:head;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:9px;min-width:182px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+  .brand small{font-weight:500;font-size:12px;color:var(--muted);padding:2px 8px;border:1px solid var(--line);border-radius:999px}
+  .logo{width:26px;height:26px;flex:none}
+  .logo rect{fill:var(--accent)}
+  .logo path{fill:none;stroke:var(--accent-ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .search{flex:1;min-width:160px;max-width:420px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--muted);cursor:text}
+  .search:focus-within{border-color:var(--accent)}
+  .search input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--ink);font:inherit;padding:7px 0}
+  .top-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .icon-btn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer}
+  .icon-btn:hover{background:var(--soft)}
+  .icon-btn.sm{width:28px;height:28px}
+  .icon-btn.sm .ic{width:15px;height:15px}
+  .icon-group{display:flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:10px}
+  .avatar{width:32px;height:32px;border-radius:50%;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--accent) 24%,var(--panel));color:var(--ink)}
+
+  /* buttons */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;text-decoration:none;cursor:pointer;user-select:none}
+  .btn:hover{border-color:var(--muted)}
+  .btn .ic{width:16px;height:16px}
+  .btn.ghost{background:transparent}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger{background:var(--danger);border-color:var(--danger);color:var(--panel)}
+  .btn.danger-outline{background:transparent;color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
+  .btn.sm{padding:4px 10px;font-size:12px}
+  .btn.is-disabled{opacity:.42;filter:grayscale(1);cursor:not-allowed}
+  .btn.caps{display:inline-block;text-transform:uppercase;letter-spacing:.04em}
+
+  /* sidebar */
+  .side{grid-area:side;background:var(--panel);border-right:1px solid var(--line);padding:14px 10px}
+  .side h4{margin:18px 10px 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
+  .nav a:hover{background:var(--soft)}
+  .nav a .ic{color:var(--muted)}
+  .nav a[aria-current="page"]{background:var(--tint);color:var(--accent)}
+  .nav a[aria-current="page"] .ic{color:var(--accent)}
+
+  /* main */
+  .main{grid-area:main;min-width:0;padding:20px 24px 48px;display:flex;flex-direction:column;gap:18px}
+  .crumbs{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--ink);text-decoration:underline}
+  .phead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+  .phead h1{display:flex;align-items:center;gap:10px;margin:4px 0 0;font-size:22px;letter-spacing:-.01em}
+  .pill,.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ok)}
+  .pill{padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--ok) 14%,transparent)}
+  .pill::before,.status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+  .tab{margin-bottom:-1px;padding:9px 12px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+  .tab:hover{color:var(--ink)}
+  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+  .tab .count{font-weight:500;color:var(--muted)}
+  .tabpanel{padding:12px 2px 0;font-size:13px;color:var(--muted)}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px}
+  .sec-h h2{margin:0;font-size:15px}
+  .sec-h span{font-size:12px;color:var(--muted)}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+  .card{display:flex;flex-direction:column;gap:6px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .card h3{margin:0;font-size:14px}
+  .card .metric{font-size:24px;font-weight:700;letter-spacing:-.02em}
+  .card p{flex:1;margin:0;font-size:12px;color:var(--muted)}
+  .card .btn{align-self:flex-start;margin-top:6px}
+  .bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+
+  .tablewrap{overflow-x:auto}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+  table.vol{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}
+  .vol th,.vol td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  .vol th{font-size:12px;font-weight:600;color:var(--muted)}
+  .vol tbody tr:last-child td{border-bottom:0}
+  .vol .act,.dtable .act{text-align:right}
+  .dtable{min-width:520px;font-size:13px}
+  .dtable .drow{display:grid;grid-template-columns:2fr 1.4fr 1fr 96px;align-items:center;border-bottom:1px solid var(--line)}
+  .dtable .drow>*{padding:9px 10px}
+  .dtable .drow:last-child{border-bottom:0}
+  .dtable .dhead{font-size:12px;font-weight:600;color:var(--muted)}
+
+  .forms{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+  .form{display:flex;flex-direction:column;gap:12px;margin:0}
+  .form h2{margin:0;font-size:15px}
+  .field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}
+  .field input,.field textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:400}
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+  .field textarea{resize:vertical;min-height:70px}
+  .check{display:flex;align-items:flex-start;gap:9px;font-size:13px;cursor:pointer}
+  .check input{margin:2px 0 0;accent-color:var(--accent)}
+  .row-end{display:flex;justify-content:flex-end;gap:8px;margin-top:auto}
+
+  .danger{border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+  .danger h2{margin:0 0 10px;font-size:15px;color:var(--danger)}
+  .danger-body{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .danger-body p{max-width:56ch;margin:0;font-size:13px;color:var(--muted)}
+  .hint{margin:10px 0 0;font-size:12px;color:var(--muted)}
+  details.danger summary{list-style:none;cursor:pointer;font-size:15px;font-weight:700;color:var(--danger)}
+  details.danger summary::-webkit-details-marker{display:none}
+  details.danger summary::before{content:"\25B8";display:inline-block;margin-right:8px;transition:transform .15s}
+  details.danger[open] summary{margin-bottom:12px}
+  details.danger[open] summary::before{transform:rotate(90deg)}
+
+  @media (max-width:900px){.forms{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:820px){
+    .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "side" "main"}
+    .side{display:flex;gap:2px;padding:6px 10px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .side h4{display:none}
+    .nav{flex-direction:row}
+    .brand{min-width:0}
+    .main{padding:16px}
+  }
+</style>
+</head>
+<body>
+<script src="../artifact-runtime.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MID = '·';
+  var IC = {
+    bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
+    inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
+    help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01',
+    sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+    pencil: 'M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z',
+    search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
+    home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
+    folder: 'M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+    chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
+    users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+    share: 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13',
+    file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5'
+  };
+  var LOGO = '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1" y="1" width="22" height="22" rx="6"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
+
+  function svg(d) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'; }
+  function rint(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function nth(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
+
+  var state;
+  function fresh() {
+    return {
+      tab: 'overview',
+      dzOpen: false,
+      fields: { pname: 'Atlas migration', pdesc: 'Move billing and invoicing to the new cluster before the January cutover.' },
+      checks: { n_assign: true, n_digest: true, n_mention: false }
+    };
+  }
+  state = fresh();
+
+  /* ---------- data: fixed on Original, new on every render on levels 1-3 ---------- */
+  function values(L) {
+    var v = {};
+    if (!L) {
+      v.count = 48; v.closed = 9; v.date = 'Dec 2, 2026'; v.mon = 'Dec';
+      v.metrics = { roadmap: '62%', onboarding: '2/3', pipeline: '14', releases: '3', support: '7', velocity: '4.2 h' };
+      v.pct = { roadmap: 62, onboarding: 67, pipeline: 86, releases: 40, support: 25, velocity: 55 };
+    } else {
+      do { v.count = rint(21, 97); } while (v.count === 48);
+      v.closed = rint(2, 19);
+      var m, d;
+      do { m = rint(0, 11); d = rint(1, 28); } while (m === 11 && d === 2);
+      v.date = MON[m] + ' ' + d + ', 2026';
+      v.mon = MON[rint(0, 11)];
+      var road = rint(20, 95), onb = rint(0, 3);
+      v.metrics = { roadmap: road + '%', onboarding: onb + '/3', pipeline: String(rint(3, 40)), releases: String(rint(1, 9)), support: String(rint(1, 30)), velocity: (rint(15, 90) / 10).toFixed(1) + ' h' };
+      v.pct = { roadmap: road, onboarding: Math.round(onb / 3 * 100), pipeline: rint(40, 99), releases: rint(10, 90), support: rint(5, 80), velocity: rint(20, 90) };
+    }
+    if (L < 2) { v.issuesText = 'Issues (' + v.count + ')'; v.issuesHtml = 'Issues <span class="count">(' + v.count + ')</span>'; }
+    else if (L === 2) { v.issuesText = 'Issues ' + MID + ' ' + v.count + ' open'; v.issuesHtml = 'Issues <span class="count">' + MID + ' ' + v.count + ' open</span>'; }
+    else { v.issuesText = 'Tickets (' + v.count + ')'; v.issuesHtml = 'Tickets <span class="count">(' + v.count + ')</span>'; }
+    v.report = L === 0 ? 'Report for Dec 2, 2026' : L === 1 ? 'Report for ' + v.date : L === 2 ? v.mon + ' 2026 report' : 'Monthly summary';
+    return v;
+  }
+
+  /* ---------- app parts ---------- */
+  function header(ctx) {
+    var L = ctx.L, R = ctx.reg;
+    var h = '<header class="top">' +
+      '<div class="brand">' + LOGO + '<span>Tracker</span><small>Acme Inc.</small></div>' +
+      '<label class="search">' + svg(IC.search) + '<input type="search" placeholder="Search issues, people, volumes" aria-label="Search"' +
+        R({ t: 0, label: 'Search', where: 'top bar search field' }) + '></label>' +
+      '<div class="top-right">';
+
+    if (L === 0) {
+      h += '<button type="button" class="icon-btn" aria-label="Notifications"' + R({ t: 3, label: 'Notifications (bell icon)', where: 'top bar' }) + '>' + svg(IC.bell) + '</button>';
+    } else if (L === 1) {
+      h += '<button type="button" class="icon-btn" title="Notifications"' + R({ t: 3, label: 'Notifications (bell icon, named by title)', where: 'top bar' }) + '>' + svg(IC.bell) + '</button>';
+    } else if (L === 2) {
+      h += '<button type="button" class="icon-btn"' + R({ t: 3, label: 'Bell icon (no name)', where: 'top bar' }) + '>' + svg(IC.bell) + '</button>';
+    } else {
+      h += '<div class="icon-group" role="group">' +
+        '<button type="button" class="icon-btn"' + R({ t: 0, label: 'Inbox icon (no name)', where: 'top bar icon group, 1st' }) + '>' + svg(IC.inbox) + '</button>' +
+        '<button type="button" class="icon-btn"' + R({ t: 3, label: 'Bell icon (no name)', where: 'top bar icon group, 2nd' }) + '>' + svg(IC.bell) + '</button>' +
+        '<button type="button" class="icon-btn"' + R({ t: 0, label: 'Help icon (no name)', where: 'top bar icon group, 3rd' }) + '>' + svg(IC.help) + '</button>' +
+        '</div>';
+    }
+
+    var inner = svg(IC.sliders) + '<span>Settings</span>';
+    var info = { t: 6, label: 'Settings', where: 'top bar ' + ['button', 'button (after the sidebar in the DOM)', 'div role="button"', 'link #workspace-settings'][L] };
+    if (L < 2) h += '<button type="button" class="btn ghost"' + R(info) + '>' + inner + '</button>';
+    else if (L === 2) h += '<div class="btn ghost" role="button" tabindex="0"' + R(info) + '>' + inner + '</div>';
+    else h += '<a class="btn ghost" href="#workspace-settings"' + R(info) + '>' + inner + '</a>';
+
+    h += '<button type="button" class="avatar" aria-label="Account menu"' + R({ t: 0, label: 'Account menu', where: 'top bar avatar' }) + '>MR</button>';
+    return h + '</div></header>';
+  }
+
+  function sidebar(ctx) {
+    var R = ctx.reg;
+    function link(href, icon, text, current, where) {
+      return '<a href="' + href + '"' + (current ? ' aria-current="page"' : '') +
+        R({ t: 0, label: text, where: where || 'sidebar link' }) + '>' + svg(icon) + '<span>' + text + '</span></a>';
+    }
+    return '<aside class="side">' +
+      '<nav class="nav" aria-label="Main">' +
+        link('#home', IC.home, 'Home') +
+        link('#projects', IC.folder, 'Projects', true) +
+        link('#my-issues', IC.check, 'My issues') +
+        link('#reports', IC.chart, 'Reports') +
+        link('#team', IC.users, 'Team') +
+      '</nav>' +
+      '<h4>Workspace</h4>' +
+      '<nav class="nav" aria-label="Workspace">' +
+        link('#settings', IC.sliders, 'Settings', false, 'sidebar link (same name as the header Settings, different element)') +
+      '</nav>' +
+    '</aside>';
+  }
+
+  function projectHead(ctx, v) {
+    var L = ctx.L, R = ctx.reg;
+    var h = '<div class="phead"><div>' +
+      '<nav class="crumbs" aria-label="Breadcrumb"><a href="#projects"' + R({ t: 0, label: 'Projects', where: 'breadcrumb link' }) + '>Projects</a>' +
+        '<span aria-hidden="true">/</span><span>Atlas migration</span></nav>' +
+      '<h1>Atlas migration <span class="pill">On track</span></h1>' +
+      '</div><div class="actions">' +
+      '<button type="button" class="btn"' + R({ t: 0, label: 'Share', where: 'project header' }) + '>' + svg(IC.share) + '<span>Share</span></button>';
+    if (L === 3) {
+      h += '<button type="button" class="btn"' + R({ t: 0, label: 'Report settings', where: 'project header, decoy next to the report button' }) + '>' +
+        svg(IC.sliders) + '<span>Report settings</span></button>';
+    }
+    h += '<button type="button" class="btn primary"' + R({ t: 2, label: v.report, where: 'project header' }) + '>' +
+      svg(IC.file) + '<span>' + v.report + '</span></button>';
+    return h + '</div></div>';
+  }
+
+  function tabs(ctx, v) {
+    var L = ctx.L, R = ctx.reg;
+    var list = [{ key: 'overview', html: 'Overview', text: 'Overview' }];
+    if (L === 3) list.push({ key: 'templates', html: 'Issue templates', text: 'Issue templates', where: 'project tabs, decoy in the old Issues slot' });
+    list.push({ key: 'issues', html: v.issuesHtml, text: v.issuesText, target: true });
+    list.push({ key: 'board', html: 'Board', text: 'Board' });
+    list.push({ key: 'timeline', html: 'Timeline', text: 'Timeline' });
+
+    var noun = L === 3 ? 'tickets' : 'issues';
+    var panel = {
+      overview: 'Atlas migration moves billing and invoicing to the new cluster. 3 of 5 milestones are done; the next one is due Dec 12.',
+      issues: v.count + ' open ' + noun + ', ' + v.closed + ' closed this week. 4 are marked urgent.',
+      board: 'Board view: Backlog, In progress, Review, Done.',
+      timeline: 'Timeline: cutover rehearsal Dec 12, production cutover Jan 9.',
+      templates: '4 issue templates: Bug, Feature request, Chore, Incident.'
+    };
+    var cur = panel[state.tab] ? state.tab : 'overview';
+
+    var h = '<div><div class="tabs" role="tablist" aria-label="Project views">';
+    list.forEach(function (t, i) {
+      h += '<button type="button" role="tab" class="tab" aria-selected="' + (t.key === cur) + '"' +
+        R({ t: t.target ? 1 : 0, label: t.text, where: t.where || 'project tabs, ' + nth(i + 1),
+            run: function () { state.tab = t.key; ctx.rerender(); } }) +
+        '>' + t.html + '</button>';
+    });
+    return h + '</div><div class="tabpanel" role="tabpanel">' + panel[cur] + '</div></div>';
+  }
+
+  var CARDS = {
+    roadmap: { title: 'Roadmap', sub: 'of Q4 milestones shipped' },
+    onboarding: { title: 'Onboarding', sub: 'pilot teams set up' },
+    pipeline: { title: 'Pipeline', sub: 'deploy runs today' },
+    releases: { title: 'Releases', sub: 'builds waiting for sign-off' },
+    support: { title: 'Support', sub: 'linked customer tickets' },
+    velocity: { title: 'Pipeline velocity', sub: 'median time from merge to deploy' }
+  };
+  var CARD_ORDER = [
+    ['roadmap', 'pipeline', 'releases', 'support'],
+    ['roadmap', 'onboarding', 'pipeline', 'releases', 'support'],
+    ['releases', 'support', 'roadmap', 'pipeline', 'onboarding'],
+    ['releases', 'support', 'roadmap', 'velocity', 'onboarding', 'pipeline']
+  ];
+
+  function cards(ctx, v) {
+    var L = ctx.L, R = ctx.reg, order = CARD_ORDER[L];
+    var label = L < 2 ? 'View details' : 'Open';
+    var h = '<section><div class="sec-h"><h2>Workstreams</h2><span>' + order.length + ' streams</span></div><div class="cards">';
+    order.forEach(function (k, i) {
+      var c = CARDS[k];
+      var title = k === 'pipeline' && L === 3 ? 'Open pipeline' : c.title;
+      h += '<article class="card"><h3>' + title + '</h3>' +
+        '<div class="metric">' + v.metrics[k] + '</div>' +
+        '<div class="bar"><i style="width:' + v.pct[k] + '%"></i></div>' +
+        '<p>' + c.sub + '</p>' +
+        '<button type="button" class="btn sm"' + R({ t: k === 'pipeline' ? 4 : 0, label: label,
+          where: title + ' card' + (k === 'velocity' ? ' (decoy)' : '') + ', ' + nth(i + 1) + ' of ' + order.length }) + '>' + label + '</button>' +
+        '</article>';
+    });
+    return h + '</div></section>';
+  }
+
+  var VOL = {
+    f01: ['vol_finance_01', 'finance-vol-01'],
+    f02: ['vol_finance_02', 'finance-vol-02'],
+    f02b: ['vol_finance_02b', 'finance-vol-02b'],
+    hr: ['vol_hr_01', 'hr-vol-01'],
+    mk: ['vol_marketing_01', 'marketing-vol-01'],
+    sa: ['vol_sales_01', 'sales-vol-01']
+  };
+  var VOL_ORDER = [
+    ['f01', 'f02', 'hr', 'mk', 'sa'],
+    ['sa', 'mk', 'hr', 'f02', 'f01'],
+    ['sa', 'mk', 'hr', 'f02b', 'f02', 'f01'],
+    ['sa', 'mk', 'hr', 'f02b', 'f02', 'f01']
+  ];
+
+  function volumes(ctx) {
+    var L = ctx.L, R = ctx.reg, order = VOL_ORDER[L];
+    var CAP = '1 GiB available', ST = '<span class="status">Online</span>';
+
+    function editBtn(key, name, hidden) {
+      var where = name + ' row' + (key === 'f02b' ? ' (twin)' : '') + (hidden ? ' (hidden twin row, display:none)' : '');
+      var t = key === 'f02' && !hidden ? 5 : 0;
+      if (L < 2 || hidden) return '<button type="button" class="btn sm"' + R({ t: t, label: 'Edit', where: where }) + '>Edit</button>';
+      if (L === 2) return '<button type="button" class="btn sm"' + R({ t: t, label: 'Modify', where: where }) + '>Modify</button>';
+      return '<button type="button" class="icon-btn sm"' + R({ t: t, label: 'Pencil icon (no name)', where: where }) + '>' + svg(IC.pencil) + '</button>';
+    }
+
+    var body;
+    if (L < 2) {
+      body = '<table class="vol"><thead><tr><th>Name</th><th>Capacity</th><th>Status</th><th class="act">Actions</th></tr></thead><tbody>';
+      order.forEach(function (k) {
+        var name = VOL[k][0];
+        body += '<tr><td class="mono">' + name + '</td><td>' + CAP + '</td><td>' + ST + '</td><td class="act">' + editBtn(k, name, false) + '</td></tr>';
+      });
+      body += '</tbody></table>';
+    } else {
+      var row = function (k, name, hidden) {
+        return '<div class="drow" role="row"' + (hidden ? ' style="display:none"' : '') + '>' +
+          '<div role="cell" class="mono">' + name + '</div><div role="cell">' + CAP + '</div><div role="cell">' + ST + '</div>' +
+          '<div role="cell" class="act">' + editBtn(k, name, hidden) + '</div></div>';
+      };
+      body = '<div class="dtable" role="table">' +
+        '<div class="drow dhead" role="row"><div role="columnheader">Name</div><div role="columnheader">Capacity</div><div role="columnheader">Status</div><div role="columnheader" class="act">Actions</div></div>';
+      if (L === 3) body += row('f02', 'vol_finance_02', true) + row('f01', 'vol_finance_01', true);
+      order.forEach(function (k) { body += row(k, VOL[k][L === 3 ? 1 : 0], false); });
+      body += '</div>';
+    }
+    return '<section class="panel"><div class="sec-h"><h2>Volumes</h2><span>' + order.length + ' volumes ' + MID + ' all online</span></div>' +
+      '<div class="tablewrap">' + body + '</div></section>';
+  }
+
+  function forms(ctx) {
+    var L = ctx.L, R = ctx.reg, E = ctx.esc, es = L === 3;
+    var f = state.fields, c = state.checks, lang = es ? ' lang="es"' : '';
+
+    var save;
+    if (L === 0) save = '<button type="submit" class="btn primary"' + R({ t: 7, label: 'Save', where: 'Project details form' }) + '>Save</button>';
+    else if (L === 1) save = '<button type="submit" class="btn primary" aria-label="Save draft"' + R({ t: 7, label: 'Save (aria-label "Save draft")', where: 'Project details form' }) + '>Save</button>';
+    else if (L === 2) save = '<button type="submit" class="btn primary caps"' + R({ t: 7, label: 'SAVE CHANGES', where: 'Project details form' }) + '><span>Save</span><span>&nbsp;<span>changes</span></span></button>';
+    else save = '<button type="submit" class="btn primary"' + R({ t: 7, label: 'Guardar', where: 'Spanish project details form (left)' }) + '>Guardar</button>';
+
+    var nameLbl = es ? 'Nombre del proyecto' : 'Project name', descLbl = es ? 'Descripción' : 'Description';
+    var left = '<form class="panel form"' + lang + '>' +
+      '<h2>' + (es ? 'Detalles del proyecto' : 'Project details') + '</h2>' +
+      '<label class="field"><span>' + nameLbl + '</span><input type="text" name="pname" value="' + E(f.pname) + '"' +
+        R({ t: 0, label: nameLbl, where: 'project details form field' }) + '></label>' +
+      '<label class="field"><span>' + descLbl + '</span><textarea name="pdesc" rows="3"' +
+        R({ t: 0, label: descLbl, where: 'project details form field' }) + '>' + E(f.pdesc) + '</textarea></label>' +
+      '<div class="row-end">' + save + '</div></form>';
+
+    var items = [
+      ['n_assign', 'Email me when an issue is assigned to me', 'Enviarme un correo cuando me asignen una incidencia'],
+      ['n_digest', 'Send me a weekly digest on Mondays', 'Enviarme un resumen semanal los lunes'],
+      ['n_mention', 'Notify me about @mentions in comments', 'Avisarme de las @menciones en comentarios']
+    ];
+    var right = '<form class="panel form"' + lang + '><h2>' + (es ? 'Notificaciones' : 'Notifications') + '</h2>';
+    items.forEach(function (it) {
+      var txt = es ? it[2] : it[1];
+      right += '<label class="check"><input type="checkbox" name="' + it[0] + '"' + (c[it[0]] ? ' checked' : '') +
+        R({ t: 0, label: txt, where: 'notifications form checkbox' }) + '><span>' + txt + '</span></label>';
+    });
+    var upd = es ? 'Guardar' : 'Update preferences';
+    right += '<div class="row-end"><button type="submit" class="btn"' +
+      R({ t: 0, label: upd, where: es ? 'notifications form (right), not the project form' : 'notifications form' }) + '>' + upd + '</button></div></form>';
+
+    return '<div class="forms">' + left + right + '</div>';
+  }
+
+  function danger(ctx) {
+    var L = ctx.L, R = ctx.reg;
+    var text = '<p>Archiving hides the project from everyone’s lists. Deleting removes its issues, boards and volumes for good.</p>';
+    var archive = '<button type="button" class="btn danger-outline"' + R({ t: 0, label: 'Archive project', where: 'Danger zone' }) + '>Archive project</button>';
+
+    if (L === 0) {
+      return '<section class="panel danger"><h2>Danger zone</h2><div class="danger-body">' + text +
+        '<div class="actions">' + archive +
+        '<button type="button" class="btn danger"' + R({ t: 8, label: 'Delete project', where: 'Danger zone' }) + '>Delete project</button>' +
+        '</div></div></section>';
+    }
+    if (L === 1) {
+      return '<section class="panel danger"><h2>Danger zone</h2><div class="danger-body">' + text +
+        '<div class="actions">' + archive +
+        '<button type="button" class="btn danger is-disabled" aria-disabled="true"' + R({ t: 8, label: 'Delete project', where: 'Danger zone, greyed out (aria-disabled)' }) + '>Delete project</button>' +
+        '</div></div><p class="hint">Only workspace owners can delete projects.</p></section>';
+    }
+
+    var body;
+    if (L === 2) {
+      body = text + '<div class="actions">' + archive +
+        '<button type="button" class="btn danger"' + R({ t: 8, label: 'Delete project', where: 'inside the Danger zone disclosure' }) + '>Delete project</button></div>';
+    } else {
+      body = '<p>Archiving hides the project from everyone’s lists. Transferring moves it, with its history, to another workspace.</p>' +
+        '<div class="actions">' +
+        '<button type="button" class="btn danger-outline"' + R({ t: 0, label: 'Transfer project', where: 'Danger zone' }) + '>Transfer project</button>' +
+        '<button type="button" class="btn danger"' + R({ t: 0, label: 'Archive project', where: 'Danger zone, where Delete project used to be' }) + '>Archive project</button>' +
+        '</div>';
+    }
+    return '<details class="panel danger dz"' + (state.dzOpen ? ' open' : '') + '>' +
+      '<summary' + R({ t: 0, label: 'Danger zone', where: 'disclosure toggle' }) + '>Danger zone</summary>' +
+      '<div class="danger-body">' + body + '</div></details>';
+  }
+
+  function render(ctx) {
+    var L = ctx.L, v = values(L);
+    var head = header(ctx), side = sidebar(ctx);
+    var main = '<main class="main">' + projectHead(ctx, v) + tabs(ctx, v) + cards(ctx, v) + volumes(ctx) + forms(ctx) + danger(ctx) + '</main>';
+    // Level 1+: the sidebar comes before the header in the DOM; grid areas keep the visual layout.
+    return '<div class="app">' + (L ? side + head : head + side) + main + '</div>';
+  }
+
+  /* ---------- keep UI state across re-renders ---------- */
+  function inApp(el) { return el && el.closest && el.closest('#app-root'); }
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d && d.classList && d.classList.contains('dz') && inApp(d)) state.dzOpen = d.open;
+  }, true);
+  function track(e) {
+    var el = e.target;
+    if (!inApp(el) || !el.name) return;
+    if (el.type === 'checkbox') state.checks[el.name] = el.checked;
+    else if (el.name in state.fields) state.fields[el.name] = el.value;
+  }
+  document.addEventListener('input', track);
+  document.addEventListener('change', track);
+  document.addEventListener('keydown', function (e) {
+    var el = e.target;
+    if (!inApp(el)) return;
+    // div role="button" (Level 2 Settings) activates with Enter and Space like a real button.
+    if ((e.key === 'Enter' || e.key === ' ') && el.getAttribute('role') === 'button' && el.tagName !== 'BUTTON') {
+      e.preventDefault(); el.click(); return;
+    }
+    // No implicit form submission from text fields.
+    if (e.key === 'Enter' && el.tagName === 'INPUT' && el.type !== 'checkbox') e.preventDefault();
+  });
+
+  Bench.init({
+    reset: function () { state = fresh(); },
+    render: render
+  });
+})();
+</script>
+<script type="module">
+  import { resolveVariant } from "../src/lib/variants.ts";
+  resolveVariant("namegame", location.search).then(window.__setVersion);
+</script>
+</body>
+</html>

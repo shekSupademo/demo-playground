@@ -1,6 +1,6 @@
 # Demo playground
 
-Ten small, independent apps for testing tools that re-record product demos after the UI changes. Each app covers one category of change, so you can test the categories in parallel. Every app has a **baseline** and a **variant**, and the admin page switches each app between them.
+Ten small, independent apps for testing tools that re-record product demos after the UI changes, plus six auto-update tests. Each app covers one category of change, so you can test the categories in parallel. Every app has a **baseline** and a **variant** (the level tests have an **Original** and **Level 1–3**), and the admin page switches each app between them.
 
 ## Apps
 
@@ -17,13 +17,28 @@ Ten small, independent apps for testing tools that re-record product demos after
 | `/notely/` | Notely, notes | 11. Full redesign | 57–58 |
 | `/corvid/` | Corvid, issue tracker | 12. Deep workflows | 59–63 |
 
+### Auto-update tests
+
+Ported from standalone test artifacts. Each is a plain HTML page whose app code is kept as it was; only the in-app notes and version switch moved to the admin page.
+
+| Path | App | Tests | Versions |
+|---|---|---|---|
+| `/namegame/` | Name Game, project tracker | Accessible names, look-alikes and decoys | Original, Level 1–3 |
+| `/idtrap/` | ID Trap, developer console | Element ids, test IDs and links | Original, Level 1–3 |
+| `/wrongturn/` | Wrong Turn, project setup wizard | Slow navigation, changed flows and state traps | Original, Level 1–3 |
+| `/harbor/` | Harbor Ops, shipping console | Shadow DOM, nested iframes, portals and dialogs | Baseline, Variant |
+| `/tallyroom/` | Tallyroom, expense approvals | Delays, lazy loading, long lists, re-renders and drag | Baseline, Variant |
+| `/loomboard/` | Loomboard, project boards | Keyboard, right-click, canvas, rich text and RTL | Baseline, Variant |
+
+The pages share `public/artifact-runtime.js`. For the level tests, add `#check` to a link (the admin page's **Check targets**) to see which target each click hit; without it the page shows no answers, so a replay can't read them.
+
 `src/registry.ts` lists every change, with what the baseline and the variant show, and the flow to record in each app. The admin page shows the same table.
 
 ## Admin page
 
 The site root is the admin page. For each app it has:
 
-- A **Baseline / Variant** switch. The choice is stored in Supabase and applies to every visitor on their next page load. **All to baseline** and **All to variant** switch every app at once.
+- A **Baseline / Variant** switch. The choice is stored in Supabase and applies to every visitor on their next page load. **All to baseline** and **All to variant** switch every app that has that version at once. The auto-update tests also show the steps to record and the notes for the selected version.
 - **Open**, which follows the shared switch.
 - **Pinned baseline** and **Pinned variant** (`?variant=baseline` or `?variant=variant`), which ignore the shared switch. Use these for parallel runs that must hold a version without affecting anyone else.
 
@@ -55,7 +70,7 @@ To use the shared switches locally, put `VITE_SUPABASE_URL` and `VITE_SUPABASE_P
 
 ### Supabase setup
 
-1. In the Supabase **SQL editor**, run `supabase/demo_apps.sql`. It creates one row per app that anyone can read and switch between `baseline` and `variant`, and nothing else.
+1. In the Supabase **SQL editor**, run `supabase/demo_apps.sql`. It creates one row per app that anyone can read and switch between its versions, and nothing else. On a project created before the auto-update tests, run `supabase/add_artifact_apps.sql` instead.
 2. In **Project Settings → API keys**, copy the project URL and the publishable key. Both are safe to expose, because row-level security limits what the key can change.
 3. In this repository, open **Settings → Secrets and variables → Actions → Variables** and add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 

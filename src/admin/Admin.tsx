@@ -1,19 +1,34 @@
 import { ExternalLink, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { loadAllVariants, saveVariants } from "../lib/variants";
-import { type AppId, appIds, apps, type Variant } from "../registry";
+import {
+  type ArtifactApp,
+  apps,
+  artifactApps,
+  type SwitchId,
+  switchIds,
+  type Variant,
+  variantsOf,
+} from "../registry";
 import { cx, useToasts } from "../ui";
 
 type Status = "loading" | "ready" | "offline";
 
+const twoWay = [
+  { value: "baseline", label: "Baseline" },
+  { value: "variant", label: "Variant" },
+] as const;
+
 function VariantSwitch({
   name,
   value,
+  options = twoWay,
   disabled,
   onChange,
 }: {
   name: string;
   value: Variant;
+  options?: readonly { value: Variant; label: string }[];
   disabled: boolean;
   onChange: (next: Variant) => void;
 }) {
@@ -23,11 +38,11 @@ function VariantSwitch({
       disabled={disabled}
     >
       <legend className="sr-only">{name} version</legend>
-      {(["baseline", "variant"] as const).map((option) => (
+      {options.map(({ value: option, label }) => (
         <label
           key={option}
           className={cx(
-            "cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium capitalize has-focus-visible:outline-2 has-focus-visible:outline-indigo-500",
+            "cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-indigo-500",
             value === option
               ? "bg-white text-zinc-900 shadow-sm"
               : "text-zinc-500 hover:text-zinc-800",
@@ -42,7 +57,7 @@ function VariantSwitch({
             onChange={() => onChange(option)}
             data-testid={`${name}-${option}`}
           />
-          {option}
+          {label}
         </label>
       ))}
     </fieldset>
@@ -50,7 +65,10 @@ function VariantSwitch({
 }
 
 export function Admin() {
-  const [variants, setVariants] = useState<Record<AppId, Variant> | null>(null);
+  const [variants, setVariants] = useState<Record<
+    SwitchId,
+    Variant
+  > | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [toasts, toast] = useToasts();
 
@@ -61,7 +79,7 @@ export function Admin() {
     });
   }, []);
 
-  async function update(ids: AppId[], variant: Variant) {
+  async function update(ids: SwitchId[], variant: Variant) {
     if (!variants) return;
     const previous = variants;
     setVariants({
@@ -86,9 +104,9 @@ export function Admin() {
               Demo playground
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-zinc-600">
-              Ten independent apps, one per change category. Switch an app to
-              its variant to apply every change in its category at once.
-              Visitors see the change on their next page load.
+              Ten independent apps, one per change category, plus six
+              auto-update tests. Switch an app to its variant or level to apply
+              its changes. Visitors see the change on their next page load.
             </p>
           </div>
           <div className="flex gap-2">
@@ -97,7 +115,12 @@ export function Admin() {
                 key={variant}
                 type="button"
                 disabled={status !== "ready"}
-                onClick={() => update([...appIds], variant)}
+                onClick={() =>
+                  update(
+                    switchIds.filter((id) => variantsOf(id).includes(variant)),
+                    variant,
+                  )
+                }
                 data-testid={`all-${variant}`}
                 className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50"
               >
@@ -211,6 +234,20 @@ export function Admin() {
             </section>
           ))}
         </div>
+        <h2 className="border-t border-zinc-200 pt-8 text-2xl font-semibold tracking-tight">
+          Auto-update tests
+        </h2>
+        <div className="grid gap-4">
+          {artifactApps.map((app) => (
+            <ArtifactCard
+              key={app.id}
+              app={app}
+              value={variants?.[app.id] ?? "baseline"}
+              disabled={status !== "ready"}
+              onChange={(next) => update([app.id], next)}
+            />
+          ))}
+        </div>
         <p className="text-sm text-zinc-500">
           Pinned links ignore the shared setting, so parallel runs can hold a
           version without affecting anyone else. Every app starts from the same
@@ -219,5 +256,125 @@ export function Admin() {
       </main>
       {toasts}
     </div>
+  );
+}
+
+const html = (markup: string) => ({ __html: markup });
+
+function ArtifactCard({
+  app,
+  value,
+  disabled,
+  onChange,
+}: {
+  app: ArtifactApp;
+  value: Variant;
+  disabled: boolean;
+  onChange: (next: Variant) => void;
+}) {
+  const current = Math.max(
+    0,
+    app.versions.findIndex((version) => version.value === value),
+  );
+  const compared = current || 1;
+  const levels = app.versions.length > 2;
+  return (
+    <section
+      aria-labelledby={`app-${app.id}`}
+      data-testid={`app-${app.id}`}
+      className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 id={`app-${app.id}`} className="text-lg font-semibold">
+            {app.name}{" "}
+            <span className="font-normal text-zinc-500">· {app.product}</span>
+          </h3>
+          <p className="text-sm text-zinc-600">{app.tests}</p>
+        </div>
+        <VariantSwitch
+          name={app.id}
+          value={value}
+          options={app.versions}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      </div>
+      <p className="text-sm text-zinc-700">
+        <strong className="font-medium">
+          {app.versions[current].label}:
+        </strong>{" "}
+        {app.versions[current].about}
+      </p>
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-700">
+        {app.steps.map((step) => (
+          <li key={step} dangerouslySetInnerHTML={html(step)} />
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <a
+          href={`./${app.id}/`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline"
+        >
+          Open {app.name} <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+        {levels && (
+          <a
+            href={`./${app.id}/#check`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-indigo-700 hover:underline"
+          >
+            Check targets
+          </a>
+        )}
+        {app.versions.map((version) => (
+          <a
+            key={version.value}
+            href={`./${app.id}/?variant=${version.value}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-zinc-600 hover:underline"
+          >
+            Pinned {version.label}
+          </a>
+        ))}
+      </div>
+      <details className="text-sm" open>
+        <summary className="cursor-pointer font-medium text-zinc-700">
+          {levels
+            ? `The targets, and where each one is on ${app.versions[compared].label}`
+            : "What the variant changes"}
+        </summary>
+        <table className="mt-3 w-full text-left">
+          <thead className="text-xs text-zinc-500 uppercase">
+            <tr>
+              <th className="py-1 pr-2">{app.rowLabel}</th>
+              <th className="py-1 pr-2">{app.versions[0].label}</th>
+              <th className="py-1">{app.versions[compared].label}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-100 align-top [&_code]:font-mono [&_code]:text-xs">
+            {app.rows.map((row) => (
+              <tr key={row.what}>
+                <td className="py-1.5 pr-2 text-zinc-500 tabular-nums">
+                  {row.what}
+                </td>
+                <td
+                  className="py-1.5 pr-2 text-zinc-600"
+                  dangerouslySetInnerHTML={html(row.by[0])}
+                />
+                <td
+                  className="py-1.5 text-zinc-900"
+                  dangerouslySetInnerHTML={html(row.by[compared])}
+                />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
   );
 }

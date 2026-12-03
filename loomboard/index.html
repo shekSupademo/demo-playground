@@ -1,0 +1,557 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Loomboard test app</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: harness strip, app bar, then either a board grid (home) or a horizontally scrolling kanban; cards open in a centered sheet. */
+:root {
+  --bg: #f3f4f7; --surface: #ffffff; --raised: #f0f1f5; --fg: #121420; --muted: #636878;
+  --line: #e4e6ec; --line-strong: #d1d5de;
+  --accent: #ff5a36; --accent-2: #ff8a5c; --accent-fg: #ffffff; --accent-soft: #ffece6;
+  --blue: #3b6cf6; --blue-soft: #e8eefe; --green: #15803d; --green-soft: #e3f5e8; --violet: #7c4ddb; --violet-soft: #efe8fc;
+  --harness: #0b0c12; --harness-fg: #dcdfe7;
+  --shadow: 0 1px 2px rgb(18 20 32 / .05), 0 6px 18px rgb(18 20 32 / .06);
+  --shadow-lg: 0 30px 80px -12px rgb(18 20 32 / .35);
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0c12; --surface: #13151e; --raised: #1a1d28; --fg: #eceef4; --muted: #8f94a6;
+  --line: #232634; --line-strong: #30344a;
+  --accent: #ff6b4a; --accent-2: #ff9670; --accent-fg: #1d0a04; --accent-soft: #3a1a12;
+  --blue: #7b9cff; --blue-soft: #1a2445; --green: #4ade80; --green-soft: #0f2a1a; --violet: #b394ff; --violet-soft: #2a1f45;
+  --harness: #000000; --harness-fg: #cfd3dd;
+  --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 6px 18px rgb(0 0 0 / .3);
+  --shadow-lg: 0 30px 80px -12px rgb(0 0 0 / .7);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b0c12; --surface: #13151e; --raised: #1a1d28; --fg: #eceef4; --muted: #8f94a6;
+  --line: #232634; --line-strong: #30344a;
+  --accent: #ff6b4a; --accent-2: #ff9670; --accent-fg: #1d0a04; --accent-soft: #3a1a12;
+  --blue: #7b9cff; --blue-soft: #1a2445; --green: #4ade80; --green-soft: #0f2a1a; --violet: #b394ff; --violet-soft: #2a1f45;
+  --harness: #000000; --harness-fg: #cfd3dd;
+  --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 6px 18px rgb(0 0 0 / .3);
+  --shadow-lg: 0 30px 80px -12px rgb(0 0 0 / .7);
+  color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased }
+button, input { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+
+.harness { background: var(--harness); color: var(--harness-fg); padding-block: 8px; font-size: 13px }
+.h-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
+.h-row strong { font-weight: 600; display: inline-flex; align-items: center; gap: 8px }
+.h-row strong::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 3px rgb(245 158 11 / .25) }
+.h-row .h-sub { opacity: .6 }
+.h-switch { margin-left: auto; display: flex; gap: 2px; padding: 3px; background: rgb(255 255 255 / .08); border-radius: 999px }
+.h-switch a { color: inherit; text-decoration: none; padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; opacity: .7 }
+.h-switch a[aria-current="true"] { background: var(--harness-fg); color: var(--harness); opacity: 1 }
+.harness details { margin-top: 6px }
+.harness summary { cursor: pointer; opacity: .75 }
+.notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-block: 10px 6px; max-width: 1000px }
+.notes ol { margin: 0; padding-left: 20px; display: grid; gap: 2px }
+.notes-table { overflow-x: auto }
+.notes table { border-collapse: collapse; width: 100%; min-width: 560px }
+.notes th, .notes td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid rgb(255 255 255 / .1) }
+.notes th { font-weight: 500; opacity: .7 }
+.notes code, .notes kbd { font-family: var(--mono); font-size: 12px }
+
+.appbar { background: var(--surface); border-bottom: 1px solid var(--line); padding-block: 12px; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap }
+.logo { font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: -0.02em; display: inline-flex; align-items: center; gap: 10px; border: 0; background: none; cursor: pointer; padding: 0 }
+.logo i { width: 28px; height: 28px; border-radius: 8px; background: conic-gradient(from 200deg, var(--accent), var(--accent-2), var(--violet), var(--accent)); display: block; box-shadow: inset 0 0 0 4px rgb(255 255 255 / .25) }
+.crumb { color: var(--muted); display: flex; gap: 8px; align-items: center; min-width: 0 }
+.crumb b { color: var(--fg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.spacer { flex: 1 }
+.searchbtn { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--muted); border-radius: 10px; padding: 7px 10px 7px 12px; cursor: pointer; min-width: 220px; transition: border-color .15s }
+.searchbtn:hover { border-color: var(--muted) }
+.searchbtn span { flex: 1; text-align: left }
+kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; background: var(--surface); color: var(--muted) }
+.iconbtn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); display: grid; place-items: center; cursor: pointer; color: var(--fg) }
+.iconbtn:hover { background: var(--raised) }
+.av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #fff; flex: none; font-style: normal }
+
+.page { padding-block: 32px 64px; max-width: 1100px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; animation: rise .25s ease-out }
+h1 { margin: 0; font-family: var(--display); font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; text-wrap: balance }
+h2 { margin: 0; font-size: 15px; font-weight: 600 }
+.lede { margin: 0; color: var(--muted) }
+.boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px }
+.bcard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); display: grid }
+.bcard .cover { height: 92px }
+.bcard .body { padding: 14px 16px; display: grid; gap: 2px }
+.bcard b { font-weight: 600 }
+.bcard small { color: var(--muted) }
+.tip { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 14px; padding: 14px 16px; color: var(--muted) }
+
+/* Command palette */
+.overlay { position: fixed; inset: 0; background: rgb(11 12 18 / .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 50; display: grid; place-items: start center; padding: 12vh 16px 16px; animation: fade .12s ease-out }
+.palette { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-lg); overflow: hidden; animation: pop .16s ease-out }
+.palette .in { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line) }
+.palette input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 16px }
+.palette ul { list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px; max-height: 320px; overflow-y: auto }
+.palette li button { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; border: 0; background: none; border-radius: 10px; padding: 9px 10px; cursor: pointer }
+.palette li button[aria-selected="true"], .palette li button:hover { background: var(--raised) }
+.palette li i { width: 26px; height: 26px; border-radius: 7px; flex: none }
+.palette li span { display: grid }
+.palette li small { color: var(--muted) }
+.palette .foot { padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; display: flex; gap: 14px }
+.palette .loading { padding: 18px; color: var(--muted) }
+
+/* Board */
+.board { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 16px; scroll-snap-type: x proximity }
+.col { flex: 0 0 286px; background: var(--raised); border-radius: 16px; padding: 12px; display: grid; gap: 10px; align-content: start; scroll-snap-align: start }
+.col header { display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px; font-weight: 600 }
+.col header .n { font-family: var(--mono); font-size: 12px; color: var(--muted); background: var(--surface); border-radius: 999px; padding: 0 8px }
+.col header .sw { width: 8px; height: 8px; border-radius: 50%; margin-left: auto }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; text-align: left; cursor: context-menu; box-shadow: 0 1px 2px rgb(18 20 32 / .05); width: 100%; transition: transform .12s, box-shadow .12s }
+.card:hover { transform: translateY(-1px); box-shadow: var(--shadow) }
+.card .t { font-weight: 600; line-height: 1.35 }
+.card .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.tag { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; font-style: normal }
+.tag.m { background: var(--accent-soft); color: var(--accent) } .tag.d { background: var(--violet-soft); color: var(--violet) } .tag.p { background: var(--blue-soft); color: var(--blue) }
+.badge { font-size: 11.5px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; font-family: var(--mono) }
+.card .av { width: 22px; height: 22px; font-size: 9px; margin-left: auto }
+
+/* Context menu */
+.ctx { position: fixed; z-index: 60; min-width: 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; display: grid; gap: 1px; animation: pop .12s ease-out }
+.ctx button { display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: none; border-radius: 8px; padding: 7px 10px; text-align: left; cursor: pointer }
+.ctx button:hover, .ctx button:focus-visible, .ctx button[aria-expanded="true"] { background: var(--raised); outline: none }
+.ctx button.danger { color: var(--accent) }
+.ctx hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px }
+.ctx [data-label]::before { content: attr(data-label) }
+.ctx kbd { font-size: 10.5px }
+
+/* Card sheet */
+.sheet { width: min(720px, 100%); max-height: 84vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-lg); display: grid; gap: 18px; padding: 24px; animation: pop .16s ease-out }
+.sheet-head { display: flex; gap: 12px; align-items: start; justify-content: space-between }
+.sheet h2.title { font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em }
+.sec { display: grid; gap: 8px }
+.sec > label, .sec > .lbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
+.toolbar { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--raised) }
+.toolbar button { width: 30px; height: 30px; border: 0; background: none; border-radius: 7px; display: grid; place-items: center; cursor: pointer; font-weight: 700 }
+.toolbar button:hover { background: var(--surface) }
+.editor { min-height: 110px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; outline: none; line-height: 1.6; transition: border-color .15s, box-shadow .15s }
+.toolbar + .editor { border-radius: 0 0 12px 12px }
+.editor:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft) }
+.editor p { margin: 0 0 6px }
+.edwrap { position: relative }
+.slash { position: absolute; left: 14px; top: 100%; margin-top: 6px; z-index: 5; width: 240px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; display: grid; gap: 1px; animation: pop .12s ease-out }
+.slash button { display: grid; gap: 0; text-align: left; border: 0; background: none; border-radius: 8px; padding: 7px 10px; cursor: pointer }
+.slash button:hover, .slash button[aria-selected="true"] { background: var(--raised) }
+.slash small { color: var(--muted) }
+.checklist { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--raised) }
+.checklist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
+.checklist li { display: flex; gap: 8px; align-items: center }
+.checklist li::before { content: ""; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--line-strong); background: var(--surface) }
+.checklist input { border: 0; background: none; outline: none; padding: 4px 0; width: 100% }
+.tlwrap { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); padding: 10px; overflow: hidden }
+.tlwrap canvas { display: block; width: 100%; height: 110px; cursor: pointer }
+.tlwrap.scaled canvas { transform: scale(.86); transform-origin: left center }
+.tl-overlay { position: absolute; inset: 0; z-index: 2; cursor: pointer }
+.due { color: var(--muted); font-size: 13px; min-height: 1.4em }
+.due b { color: var(--fg) }
+.sheet-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); padding-top: 16px }
+.sheet-foot .hint { margin-right: auto; color: var(--muted); font-size: 13px }
+.btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 10px; padding: 8px 15px; cursor: pointer; font-weight: 600; transition: background .15s, filter .15s, transform .05s }
+.btn:hover { background: var(--raised) }
+.btn:active { transform: translateY(1px) }
+.btn.primary { background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: var(--accent-fg); border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 8px 18px -8px var(--accent) }
+.btn.primary:hover { filter: brightness(1.05) }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none }
+.split { display: inline-flex; position: relative }
+.split .btn:first-child { border-radius: 10px 0 0 10px }
+.split .btn:last-child { border-radius: 0 10px 10px 0; border-left: 1px solid rgb(255 255 255 / .35); padding-inline: 10px }
+.split-menu { position: absolute; right: 0; bottom: calc(100% + 6px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; min-width: 190px; display: grid; animation: pop .12s ease-out }
+.split-menu button { border: 0; background: none; text-align: left; border-radius: 8px; padding: 7px 10px; cursor: pointer }
+.split-menu button:hover { background: var(--raised) }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 12px 16px; border-radius: 14px; z-index: 70; font-weight: 600; box-shadow: var(--shadow-lg); animation: rise .2s ease-out }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px) } }
+@keyframes pop { from { opacity: 0; transform: scale(.97) } }
+@keyframes fade { from { opacity: 0 } }
+@media (max-width: 640px) {
+  .searchbtn { min-width: 0 } .searchbtn span { display: none }
+  h1 { font-size: 26px }
+  .sheet { padding: 18px }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+</style>
+
+<script src="../artifact-runtime.js"></script>
+<div id="app"></div>
+
+<script>
+(function () {
+  "use strict";
+  const V = () => window.__version === "variant";
+  const app = document.getElementById("app");
+  const timers = new Set();
+  const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const gid = (s) => { let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return "lb-" + h.toString(36).slice(-5); };
+  const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    check: '<rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="m4.5 7 1 1 2-2"/><path d="M13 7h8"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M13 17h8"/>',
+    chev: '<path d="m6 9 6 6 6-6"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>'
+  };
+
+  const PEOPLE = { AR: "#7c4ddb", DP: "#0f766e", MC: "#c2410c", TO: "#1d4ed8", LF: "#be185d" };
+  const BOARDS = [
+    { id: "q1", name: "Q1 launch plan", meta: "14 cards · updated today", cover: "linear-gradient(135deg,#ff8a5c,#ff5a36 55%,#7c4ddb)" },
+    { id: "brand", name: "Brand refresh", meta: "9 cards · updated yesterday", cover: "linear-gradient(135deg,#7c4ddb,#3b6cf6)" },
+    { id: "mobile", name: "Mobile v3", meta: "22 cards · updated Nov 28", cover: "linear-gradient(135deg,#0f766e,#3b6cf6)" },
+    { id: "hiring", name: "Hiring Q1", meta: "7 cards · updated Nov 26", cover: "linear-gradient(135deg,#be185d,#ff8a5c)" },
+    { id: "partner", name: "Partner portal", meta: "11 cards · updated Nov 20", cover: "linear-gradient(135deg,#1d4ed8,#0f766e)" }
+  ];
+  const DECOYS = [
+    { id: "q1-arch", name: "Q1 launch plan (archived)", meta: "Archived Nov 2", cover: "linear-gradient(135deg,#636878,#30344a)" },
+    { id: "tpl", name: "Launch plan template", meta: "Template", cover: "linear-gradient(135deg,#d1d5de,#8f94a6)" }
+  ];
+  const COLUMNS = [
+    { key: "backlog", name: "Backlog", color: "#8f94a6", cards: [["Press kit outline", "m", "LF"], ["Partner FAQ", "p", "TO"], ["Webinar run-of-show", "m", "AR"]] },
+    { key: "progress", name: "In progress", color: "#3b6cf6", cards: [["Launch email sequence", "m", "MC"], ["Onboarding checklist", "p", "DP"]] },
+    { key: "design", name: "Design", color: "#7c4ddb", cards: [["Hero illustration", "d", "LF"], ["Pricing table states", "d", "MC"], ["Social cards", "d", "AR"]] },
+    { key: "review", name: "Review", color: "#ff5a36", cards: [["Release notes draft", "p", "TO"], ["Pricing page copy", "m", "DP"], ["Demo video script", "m", "AR"]] },
+    { key: "done", name: "Done", color: "#15803d", cards: [["Positioning doc", "p", "DP"], ["Competitive brief", "p", "MC"]] }
+  ];
+  const TAG = { m: "Marketing", d: "Design", p: "Product" };
+
+  let state;
+  function syncHarness() {
+  }
+  function closeFloating() { document.querySelectorAll(".overlay, .ctx, .toast").forEach((n) => n.remove()); }
+
+  function boot() {
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
+    closeFloating();
+    state = { view: "home", board: null, saved: {} };
+    syncHarness();
+    render();
+  }
+
+  function appbar() {
+    const search = V()
+      ? `<button class="iconbtn" type="button" id="${gid("cmd")}" aria-label="Open command menu" data-open-palette>${svg(I.search)}</button>`
+      : `<button class="searchbtn" type="button" id="open-search" data-testid="open-search" data-open-palette>${svg(I.search)}<span>Search</span><kbd>⌘K</kbd></button>`;
+    const crumb = state.view === "board" ? `<div class="crumb">/ <b>${esc(state.board.name)}</b></div>` : "";
+    return `<div class="appbar gutter"><button class="logo" type="button" data-home><i></i>Loomboard</button>${crumb}<span class="spacer"></span>${search}<i class="av" style="background:${PEOPLE.AR}" aria-hidden="true">AR</i></div>`;
+  }
+
+  function render() {
+    closeFloating();
+    if (state.view === "home") {
+      app.innerHTML = appbar() + `<main class="page gutter">
+        <div><h1>Good afternoon, Ana</h1><p class="lede">Your workspace has 6 boards. Recent ones are below.</p></div>
+        <div class="boards">${BOARDS.slice(1).map((b) => `<div class="bcard"><div class="cover" style="background:${b.cover}"></div><div class="body"><b>${b.name}</b><small>${b.meta}</small></div></div>`).join("")}</div>
+        <div class="tip">${svg(I.search)}<span>Looking for another board? Open the command menu with <kbd>⌘K</kbd> or <kbd>Ctrl K</kbd>.</span></div>
+      </main>`;
+    } else {
+      renderBoard();
+    }
+    app.querySelectorAll("[data-open-palette]").forEach((b) => b.addEventListener("click", openPalette));
+    app.querySelector("[data-home]").addEventListener("click", () => { state.view = "home"; render(); });
+  }
+
+  // ---------- Command palette ----------
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
+    if (e.key === "Escape") closeFloating();
+  });
+
+  function openPalette() {
+    if (document.querySelector(".palette")) return;
+    document.querySelectorAll(".ctx").forEach((n) => n.remove());
+    const ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML = `<div class="palette" role="dialog" aria-modal="true" aria-label="Command menu">
+      <div class="in">${svg(I.search, 18)}<input id="${V() ? gid("pq") : "palette-input"}" type="text" placeholder="Jump to a board…" aria-label="Search boards" autocomplete="off"${V() ? "" : ' data-testid="palette-input"'} role="combobox" aria-expanded="true" aria-controls="pal-list"></div>
+      <ul id="pal-list" role="listbox"></ul>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
+    document.body.append(ov);
+    const input = ov.querySelector("input"), list = ov.querySelector("ul");
+    let results = [], sel = 0, seq = 0;
+    const paint = () => {
+      list.innerHTML = results.length ? results.map((b, i) => `<li><button type="button" role="option" data-board="${b.id}" aria-selected="${i === sel}"${V() ? "" : ` data-testid="palette-${b.id}"`}><i style="background:${b.cover}"></i><span>${esc(b.name)}<small>${esc(b.meta)}</small></span></button></li>`).join("")
+        : `<li class="loading">No boards match.</li>`;
+    };
+    const search = () => {
+      const q = input.value.trim().toLowerCase();
+      const pool = V() ? [...DECOYS, ...BOARDS] : BOARDS;
+      const run = () => { results = pool.filter((b) => b.name.toLowerCase().includes(q)); sel = 0; paint(); };
+      if (!V()) return run();
+      const mine = ++seq;
+      list.innerHTML = `<li class="loading">Searching…</li>`;
+      later(() => { if (mine === seq) run(); }, 1200);
+    };
+    input.addEventListener("input", search);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, results.length - 1); paint(); }
+      if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(sel - 1, 0); paint(); }
+      if (e.key === "Enter" && results[sel]) { e.preventDefault(); openBoard(results[sel].id); }
+    });
+    list.addEventListener("click", (e) => { const b = e.target.closest("[data-board]"); if (b) openBoard(b.dataset.board); });
+    ov.addEventListener("mousedown", (e) => { if (e.target === ov) ov.remove(); });
+    search();
+    input.focus();
+  }
+
+  function openBoard(id) {
+    state.view = "board";
+    state.board = [...BOARDS, ...DECOYS].find((b) => b.id === id);
+    render();
+  }
+
+  // ---------- Board ----------
+  function renderBoard() {
+    const b = state.board;
+    if (b.id !== "q1") {
+      app.innerHTML = appbar() + `<main class="page gutter"><div><h1>${esc(b.name)}</h1><p class="lede">${b.id === "tpl" ? "This is a template. Duplicate it to start a board." : "This board is archived and read-only."}</p></div></main>`;
+      return;
+    }
+    // Variant DOM order differs from what you see: Review is second in the DOM, fourth on screen.
+    const domOrder = V() ? ["backlog", "review", "progress", "design", "done"] : COLUMNS.map((c) => c.key);
+    const visual = COLUMNS.map((c) => c.key);
+    const cols = domOrder.map((k) => {
+      const c = COLUMNS.find((x) => x.key === k);
+      return `<section class="col" style="order:${visual.indexOf(k)}" aria-label="${c.name}"><header>${c.name}<span class="n">${c.cards.length}</span><span class="sw" style="background:${c.color}"></span></header>
+        ${c.cards.map(([title, tag, who]) => {
+          const s = state.saved[title];
+          const attrs = V() ? ` id="${gid(title)}"` : ` id="card-${title.toLowerCase().replace(/\s+/g, "-")}" data-testid="card"`;
+          return `<button class="card" type="button" data-card="${esc(title)}"${attrs}><span class="t">${esc(title)}</span><span class="row"><em class="tag ${tag}">${TAG[tag]}</em>${s ? `<span class="badge">☑ ${s.items}/${s.items}</span><span class="badge">◆ ${s.due}</span>` : ""}<i class="av" style="background:${PEOPLE[who]}" aria-hidden="true">${who}</i></span></button>`;
+        }).join("")}</section>`;
+    }).join("");
+    app.innerHTML = appbar() + `<main class="page gutter"><div><h1>Q1 launch plan</h1><p class="lede">Launch on Feb 12. Right-click a card for actions.</p></div>
+      <div class="board" id="board"${V() ? ' dir="rtl"' : ""} aria-label="Board columns">${cols}</div></main>`;
+    const board = app.querySelector("#board");
+    board.addEventListener("contextmenu", (e) => {
+      const card = e.target.closest("[data-card]");
+      if (!card) return;
+      e.preventDefault();
+      openContext(card.dataset.card, e.clientX, e.clientY);
+    });
+    board.addEventListener("keydown", (e) => {
+      const card = e.target.closest("[data-card]");
+      if (card && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) { e.preventDefault(); const r = card.getBoundingClientRect(); openContext(card.dataset.card, r.left + 20, r.top + 20); }
+    });
+    board.addEventListener("click", (e) => { if (e.target.closest("[data-card]")) toast("Right-click a card to open its menu", 2500); });
+  }
+
+  function openContext(title, x, y) {
+    document.querySelectorAll(".ctx, .toast").forEach((n) => n.remove());
+    const m = document.createElement("div");
+    m.className = "ctx";
+    m.setAttribute("role", "menu");
+    m.setAttribute("aria-label", `${title} actions`);
+    const item = (label, act, extra = "") => V()
+      ? `<button type="button" role="menuitem" data-act="${act}" data-label="${label}" aria-label="${label}"${extra}></button>`
+      : `<button type="button" role="menuitem" data-act="${act}"${act === "open" ? ' data-testid="ctx-open"' : ""}${extra}>${label}</button>`;
+    m.innerHTML = V()
+      ? `<button type="button" role="menuitem" data-act="sub" data-label="Card" aria-label="Card" aria-haspopup="menu" aria-expanded="false"><span aria-hidden="true">▸</span></button>
+         ${item("Copy link", "copy")}${item("Move to…", "move")}<hr>${item("Archive", "archive", ' class="danger"')}`
+      : `${item("Open card", "open")}${item("Copy link", "copy")}${item("Move to…", "move")}<hr>${item("Archive", "archive", ' class="danger"')}`;
+    document.body.append(m);
+    const place = (el, px, py) => {
+      const r = el.getBoundingClientRect();
+      el.style.left = Math.max(8, Math.min(px, innerWidth - r.width - 8)) + "px";
+      el.style.top = Math.max(8, Math.min(py, innerHeight - r.height - 8)) + "px";
+    };
+    place(m, x, y);
+    const openSub = (btn) => {
+      if (document.querySelector(".ctx.sub")) return;
+      btn.setAttribute("aria-expanded", "true");
+      const s = document.createElement("div");
+      s.className = "ctx sub";
+      s.setAttribute("role", "menu");
+      s.innerHTML = `${item("Open card", "open")}${item("Rename", "rename")}${item("Duplicate", "dup")}`;
+      document.body.append(s);
+      const r = btn.getBoundingClientRect();
+      place(s, r.right + 4, r.top - 6);
+      s.addEventListener("click", onAct);
+    };
+    const onAct = (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      if (b.dataset.act === "sub") { openSub(b); return; }
+      document.querySelectorAll(".ctx").forEach((n) => n.remove());
+      if (b.dataset.act === "open") openSheet(title);
+      else toast(b.dataset.act === "copy" ? "Link copied" : "Not available in this test app", 2000);
+    };
+    m.addEventListener("click", onAct);
+    m.addEventListener("mouseover", (e) => { const b = e.target.closest('[data-act="sub"]'); if (b) openSub(b); });
+    m.querySelector("button").focus();
+    const away = (e) => { if (!e.target.closest(".ctx")) { document.querySelectorAll(".ctx").forEach((n) => n.remove()); document.removeEventListener("mousedown", away, true); } };
+    setTimeout(() => document.addEventListener("mousedown", away, true), 0);
+  }
+
+  // ---------- Card sheet ----------
+  function openSheet(title) {
+    const d = { items: [], due: null, slash: false, checklist: false };
+    const ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.style.placeItems = "center";
+    ov.style.paddingTop = "16px";
+    ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head"><div><div class="lede" style="font-size:12.5px">Q1 launch plan · Review</div><h2 class="title" id="sheet-title">${esc(title)}</h2></div>
+        <button class="iconbtn" type="button" aria-label="Close" data-close>${svg(I.x)}</button></div>
+      <div class="sec"><div class="lbl" id="desc-label">Description</div>
+        <div class="edwrap">
+          ${V() ? `<div class="toolbar" role="toolbar" aria-label="Formatting"><button type="button" aria-label="Bold">B</button><button type="button" aria-label="Heading">H</button><button type="button" aria-label="Insert checklist" data-insert-checklist>${svg(I.check)}</button></div>` : ""}
+          <div class="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="desc-label" id="${V() ? gid("ed") : "card-description"}"${V() ? "" : ' data-testid="card-description"'}><p>Final copy for the pricing page hero, plan cards and FAQ. Matches the Feb 12 price change.</p></div>
+          <div class="slash-slot"></div>
+        </div></div>
+      <div class="cl-slot"></div>
+      <div class="sec"><div class="lbl">Due date</div>
+        <div class="tlwrap${V() ? " scaled" : ""}">${V() ? `<div class="tl-overlay" aria-hidden="true"></div>` : ""}<canvas aria-label="Milestone timeline. Click a milestone to set the due date."></canvas></div>
+        <div class="due" role="status">Click a milestone to set the due date.</div></div>
+      <div class="sheet-foot"><span class="hint">Add a checklist item and a due date to save.</span>
+        <button class="btn" type="button" data-close>Cancel</button>
+        ${V() ? `<div class="split"><button class="btn primary" type="button" id="${gid("save")}" data-save disabled>Save</button><button class="btn primary" type="button" aria-label="More save options" aria-haspopup="menu" data-split disabled>${svg(I.chev, 14)}</button></div>`
+          : `<button class="btn primary" type="button" id="save-card" data-testid="save-card" data-save disabled>Save card</button>`}
+      </div></div>`;
+    document.body.append(ov);
+    const sheet = ov.querySelector(".sheet");
+    sheet.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => ov.remove()));
+    const editor = sheet.querySelector(".editor");
+    const sync = () => {
+      const ok = d.items.length > 0 && d.due;
+      sheet.querySelectorAll("[data-save], [data-split]").forEach((b) => { b.disabled = !ok; });
+      sheet.querySelector(".hint").textContent = ok ? "Ready to save." : "Add a checklist item and a due date to save.";
+    };
+
+    const showChecklist = () => {
+      closeSlash();
+      if (d.checklist) { sheet.querySelector(".cl-input").focus(); return; }
+      d.checklist = true;
+      const slot = sheet.querySelector(".cl-slot");
+      slot.innerHTML = `<div class="sec"><div class="lbl">Checklist</div><div class="checklist"><ul></ul>
+        <input class="cl-input" type="text" placeholder="Add an item and press Enter" aria-label="New checklist item" id="${V() ? gid("cl") : "checklist-input"}"${V() ? "" : ' data-testid="checklist-input"'}></div></div>`;
+      const input = slot.querySelector("input");
+      input.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || !input.value.trim()) return;
+        e.preventDefault();
+        d.items.push(input.value.trim());
+        slot.querySelector("ul").innerHTML = d.items.map((t) => `<li>${esc(t)}</li>`).join("");
+        input.value = "";
+        sync();
+      });
+      input.focus();
+    };
+    const closeSlash = () => { sheet.querySelector(".slash-slot").innerHTML = ""; d.slash = false; };
+    if (!V()) {
+      // Opens on the "/" key, or on "/" text input from tools that type without key events.
+      editor.addEventListener("beforeinput", (e) => {
+        if (e.data === "/" && !d.slash) { e.preventDefault(); openSlash(); }
+      });
+      editor.addEventListener("keydown", (e) => {
+        if (e.key === "/" && !d.slash) { e.preventDefault(); openSlash(); }
+        else if (d.slash && e.key === "Enter") { e.preventDefault(); showChecklist(); }
+        else if (d.slash && e.key === "Escape") { e.stopPropagation(); closeSlash(); }
+        else if (d.slash && e.key !== "/") closeSlash();
+      });
+      const openSlash = () => {
+          d.slash = true;
+          const opts = [["Checklist", "Track items with checkboxes"], ["Heading", "Large section title"], ["Divider", "Separate sections"]];
+          sheet.querySelector(".slash-slot").innerHTML = `<div class="slash" role="listbox" aria-label="Insert block">${opts.map(([n, s], i) => `<button type="button" role="option" data-block="${n}" aria-selected="${i === 0}"${n === "Checklist" ? ' data-testid="slash-checklist"' : ""}>${n}<small>${s}</small></button>`).join("")}</div>`;
+          sheet.querySelector(".slash").addEventListener("mousedown", (ev) => ev.preventDefault());
+          sheet.querySelector(".slash").addEventListener("click", (ev) => {
+            const b = ev.target.closest("[data-block]");
+            if (!b) return;
+            if (b.dataset.block === "Checklist") showChecklist(); else { closeSlash(); toast(`${b.dataset.block} isn't available in this test app`, 2000); }
+          });
+      };
+    } else {
+      sheet.querySelector("[data-insert-checklist]").addEventListener("click", showChecklist);
+    }
+
+    // Timeline canvas: milestones are drawn, not DOM elements.
+    const canvas = sheet.querySelector("canvas");
+    const W = 640, H = 110;
+    const range = V() ? { start: [2, 1], months: ["Feb", "Mar", "Apr"], days: 89 } : { start: [1, 1], months: ["Jan", "Feb", "Mar"], days: 90 };
+    const dayOfYear = (m, dd) => [0, 31, 59, 90, 120][m - 1] + dd;
+    const startDoy = dayOfYear(range.start[0], range.start[1]);
+    const MS = [["Beta", 1, 20, "Jan 20"], ["Launch", 2, 12, "Feb 12"], ["Price change", 2, 26, "Feb 26"], ["Review", 3, 18, "Mar 18"], ["Retro", 4, 8, "Apr 8"]]
+      .map(([n, m, dd, lbl]) => ({ n, lbl, x: 24 + ((dayOfYear(m, dd) - startDoy) / range.days) * (W - 48) }))
+      .filter((m) => m.x >= 24 && m.x <= W - 24);
+    const draw = () => {
+      const cs = getComputedStyle(document.documentElement);
+      const col = (n) => cs.getPropertyValue(n).trim();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      const c = canvas.getContext("2d");
+      c.setTransform((canvas.width / W), 0, 0, (canvas.height / H), 0, 0);
+      c.clearRect(0, 0, W, H);
+      c.font = "500 11px Inter, system-ui, sans-serif";
+      c.textAlign = "center";
+      range.months.forEach((mn, i) => {
+        const x = 24 + (i / 3) * (W - 48);
+        c.fillStyle = col("--line-strong"); c.fillRect(x, 18, 1, 64);
+        c.fillStyle = col("--muted"); c.textAlign = "left"; c.fillText(mn, x + 6, 14);
+      });
+      c.textAlign = "center";
+      c.fillStyle = col("--line-strong"); c.fillRect(24, 50, W - 48, 2);
+      for (const m of MS) {
+        const active = d.due === m.lbl;
+        c.save(); c.translate(m.x, 51); c.rotate(Math.PI / 4);
+        c.fillStyle = active ? col("--accent") : col("--surface");
+        c.strokeStyle = active ? col("--accent") : col("--fg");
+        c.lineWidth = 2; c.fillRect(-7, -7, 14, 14); c.strokeRect(-7, -7, 14, 14);
+        c.restore();
+        c.fillStyle = active ? col("--accent") : col("--fg");
+        c.font = "600 11.5px Inter, system-ui, sans-serif"; c.fillText(m.n, m.x, 80);
+        c.fillStyle = col("--muted"); c.font = "500 10.5px Inter, system-ui, sans-serif"; c.fillText(m.lbl, m.x, 95);
+      }
+    };
+    const pick = (clientX, clientY) => {
+      const r = canvas.getBoundingClientRect();
+      const x = ((clientX - r.left) / r.width) * W, y = ((clientY - r.top) / r.height) * H;
+      const hit = MS.find((m) => Math.abs(m.x - x) < 14 && Math.abs(51 - y) < 16);
+      if (!hit) return;
+      d.due = hit.lbl;
+      sheet.querySelector(".due").innerHTML = `Due date: <b>${hit.lbl}</b> (${hit.n})`;
+      draw(); sync();
+    };
+    (V() ? sheet.querySelector(".tl-overlay") : canvas).addEventListener("click", (e) => pick(e.clientX, e.clientY));
+    draw();
+
+    const save = () => {
+      state.saved[title] = { items: d.items.length, due: d.due };
+      ov.remove();
+      render();
+      toast(`${title} saved`, 4000);
+    };
+    sheet.querySelector("[data-save]").addEventListener("click", save);
+    const split = sheet.querySelector("[data-split]");
+    if (split) split.addEventListener("click", () => {
+      const wrap = split.parentElement;
+      if (wrap.querySelector(".split-menu")) { wrap.querySelector(".split-menu").remove(); return; }
+      wrap.insertAdjacentHTML("beforeend", `<div class="split-menu" role="menu"><button type="button" role="menuitem" data-save-close>Save and close</button><button type="button" role="menuitem" data-save-copy>Save as copy</button></div>`);
+      wrap.querySelector("[data-save-close]").addEventListener("click", save);
+      wrap.querySelector("[data-save-copy]").addEventListener("click", () => toast("Not available in this test app", 2000));
+    });
+    ov.addEventListener("mousedown", (e) => { if (e.target === ov) ov.remove(); });
+    editor.focus();
+  }
+
+  function toast(text, ms) {
+    document.querySelectorAll(".toast").forEach((n) => n.remove());
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status");
+    t.textContent = text;
+    document.body.append(t);
+    later(() => t.remove(), ms);
+  }
+
+  window.__versionReady.then(boot);
+})();
+</script>
+
+<script type="module">
+  import { resolveVariant } from "../src/lib/variants.ts";
+  resolveVariant("loomboard", location.search).then(window.__setVersion);
+</script>
+</body></html>

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ID Trap: auto-update test</title>
+<style>
+  .console { min-height: 100vh; background: var(--bg); color: var(--ink); }
+  .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+  .brand svg { color: var(--accent); }
+  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .ws { font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--ink); cursor: pointer; }
+  .ws:hover { border-color: var(--line); }
+  .grow { flex: 1; }
+  .status { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+  .status .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
+  .avatar-btn { font: inherit; width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer; font-size: 12px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px; }
+  .page-head { margin: 4px 0 18px; }
+  .page-head h1 { font-size: 22px; letter-spacing: -.02em; margin: 0 0 4px; }
+  .page-head p { margin: 0; color: var(--muted); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; }
+  .panel-head h2 { font-size: 15px; margin: 0; letter-spacing: -.01em; }
+  .panel-head .sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .tip { display: none; }
+
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line); min-height: 56px; }
+  .row .main { flex: 1; min-width: 0; }
+  .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+
+  .lead { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--accent); background: var(--bg); border: 1px solid var(--line); }
+  .avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--bg); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+
+  .btn { font: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.08); color: var(--accent-ink); }
+  .icon-btn { flex: none; width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+  .icon-btn:hover { color: var(--ink); border-color: var(--line); background: var(--bg); }
+  .act-wrap { display: inline-flex; flex: none; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .pill { flex: none; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .pill.ok { color: var(--ok); border-color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+  .pill.bad { color: var(--danger); border-color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+  .pill.info { color: var(--accent); border-color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+
+  .table-wrap { overflow-x: auto; }
+  .table { width: 100%; border-collapse: collapse; }
+  .table th, .table td { text-align: left; padding: 9px 16px; border-top: 1px solid var(--line); vertical-align: middle; }
+  .table th { font-size: 12px; color: var(--muted); font-weight: 600; padding-top: 7px; padding-bottom: 7px; }
+  .table td.when { color: var(--muted); white-space: nowrap; font-size: 12.5px; }
+  .table td.act { text-align: right; width: 1%; }
+  .table td .main { min-width: 0; max-width: 220px; }
+  .sort { font: inherit; display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; margin: 0 -4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
+  .sort:hover { color: var(--ink); background: var(--bg); }
+  .sort[aria-current="true"] { color: var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 760px) {
+    .topbar { padding: 8px 12px; gap: 6px; }
+    .status, .sep { display: none; }
+    .wrap { padding: 14px 12px; }
+    .grid { grid-template-columns: 1fr; gap: 12px; }
+    .page-head h1 { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<script src="../artifact-runtime.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ state */
+  var state = { last: '' };
+
+  /* -------------------------------------------- randomness (Level 1+ only) */
+  function rnd(n) {
+    var a = new Uint32Array(1);
+    window.crypto.getRandomValues(a);
+    return a[0] % n;
+  }
+  function randNot(n, not) { var v; do { v = rnd(n); } while (v === not); return v; }
+  function hex(len) { var s = ''; while (s.length < len) s += rnd(16).toString(16); return s; }
+  function uuid() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    var h = hex(32);
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-' + (8 + rnd(4)).toString(16) + h.slice(17, 20) + '-' + h.slice(20, 32);
+  }
+  var NANO = 'useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict';
+  function nanoid() { var s = ''; for (var i = 0; i < 21; i++) s += NANO.charAt(rnd(64)); return s; }
+
+  /* ------------------------------------------------ generated id counters */
+  // Per-panel counters, assigned in DOM order: hidden tooltips, heading, description, then rows.
+  var FMT = {
+    r18: function (n) { return ':r' + n.toString(32) + ':'; },
+    r19: function (n) { return '_R_2' + (20 + n).toString(32) + 'tp_'; },
+    guil: function (n) { return '«r' + n.toString(32) + '»'; }
+  };
+  var ORIG_PRE = 2;               // Original: heading + description take the first two ids
+  var PRE = {                     // ids consumed before the first row, per level
+    team: [2, 3, 4, 1],
+    projects: [2, 3, 5, 1],
+    envs: [2, 3, 0, 4]
+  };
+  var TIPS = ['Copy', 'Sort', 'Filter', 'Refresh'];
+
+  /* ------------------------------------------------------------------ data */
+  var KEY_ACTIONS = [
+    { name: 'Import key', meta: 'Bring a secret over from another workspace', tid: 'import-key', tid2: 'importKey-btn', l3: 'create-key' },
+    { name: 'Create key', meta: 'Issue a new secret with scoped permissions', tid: 'create-key', tid2: 'createKey-btn', t: 1 },
+    { name: 'Rotate key', meta: 'Replace a key; the old one works for 24 h', tid: 'rotate-key', tid2: 'rotateKey-btn' },
+    { name: 'Revoke key', meta: 'Disable a key immediately', tid: 'revoke-key', tid2: 'revokeKey-btn' }
+  ];
+  var BILLING = [
+    { name: 'Invoices', meta: '12 invoices · last paid Nov 30', id: 'billing-invoices', id2: 'billingInvoices', l3: 'billing-export' },
+    { name: 'Payment method', meta: 'Company card · expires 08/28', id: 'billing-payment', id2: 'billingPayment' },
+    { name: 'Usage export', meta: 'Metered usage as CSV, by project', id: 'billing-export', id2: 'billingExport', l3: '_R_4dlb_', t: 2 },
+    { name: 'Tax details', meta: 'VAT ID on file', id: 'billing-tax', id2: 'billingTax' }
+  ];
+  var TEAM = [
+    { name: 'Ana Duarte', meta: 'Owner', ini: 'AD' },
+    { name: 'Ben Okafor', meta: 'Admin', ini: 'BO' },
+    { name: 'Chloé Martin', meta: 'Developer', ini: 'CM' },
+    { name: 'Dev Patel', meta: 'Developer', ini: 'DP' },
+    { name: 'Elif Yıldız', meta: 'Billing', ini: 'EY' }
+  ];
+  var PROJECTS = [
+    { name: 'atlas-web', meta: 'Web app · 3 environments' },
+    { name: 'billing-service', meta: 'Service · 2 environments' },
+    { name: 'data-pipeline', meta: 'Jobs · 2 environments' },
+    { name: 'mobile-api', meta: 'Service · 3 environments' },
+    { name: 'status-page', meta: 'Static site · 1 environment' }
+  ];
+  var ENVS = [
+    { name: 'Production', meta: 'eu-west · deployed 2 h ago', pill: ['ok', 'Healthy'] },
+    { name: 'Staging', meta: 'eu-west · deployed 20 min ago', pill: ['info', 'Deploying'] },
+    { name: 'Preview', meta: 'One per pull request · 6 live', pill: ['ok', 'Healthy'] },
+    { name: 'QA', meta: 'us-east · idle since Nov 21', pill: ['', 'Paused'] },
+    { name: 'Sandbox', meta: 'us-east · deployed 3 d ago', pill: ['ok', 'Healthy'] }
+  ];
+  var WEBHOOKS = [
+    { name: 'orders-sync', meta: 'hooks.tidewater.example/orders', pill: ['ok', '99.8%'] },
+    { name: 'invoice-paid', meta: 'hooks.tidewater.example/billing', pill: ['ok', '100%'] },
+    { name: 'user-events', meta: 'hooks.tidewater.example/users', pill: ['bad', '3 failed'] }
+  ];
+  var INTEGRATIONS = [
+    { name: 'Chat alerts', meta: 'Posts deploy and incident alerts' },
+    { name: 'Issue tracker', meta: 'Opens an issue for every failed job' },
+    { name: 'Data warehouse sync', meta: 'Nightly export at 02:00 UTC' }
+  ];
+  var REPORTS = [
+    { name: 'Active users by region', sched: 'Monthly, on the 1st', run: '2026-11-25', when: 'Nov 25' },
+    { name: 'Churn by plan', sched: 'Weekly, Sunday', run: '2026-11-30', when: 'Nov 30' },
+    { name: 'Failed payments', sched: 'Weekly, Thursday', run: '2026-11-27', when: 'Nov 27', t: 8 },
+    { name: 'Invoice aging', sched: 'Daily', run: '2026-12-01', when: 'Dec 1' },
+    { name: 'Signups by channel', sched: 'Daily', run: '2026-12-02T06:00', when: 'Today 06:00' }
+  ];
+  var NEW_REPORT = { name: 'Data retention audit', sched: 'One-off', run: '2026-12-02T09:12', when: 'Today 09:12' };
+  var RECENT = [
+    { name: 'Board metrics', meta: 'Finance · viewed 1 h ago', ids: [51, 63] },
+    { name: 'Q3 revenue', meta: 'Finance · viewed 2 h ago', ids: [42, 57], t: 9 },
+    { name: 'Q2 revenue', meta: 'Finance · viewed yesterday', ids: [38, 42] },
+    { name: 'Activation funnel', meta: 'Growth · viewed 2 d ago', ids: [44, 59] },
+    { name: 'Customer NPS', meta: 'Support · viewed 4 d ago', ids: [47, 60] }
+  ];
+
+  /* ----------------------------------------------------------------- icons */
+  var ICON = {
+    logo: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor"/><path d="M15.5 8.6A4.6 4.6 0 1 0 15.5 15.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    chevron: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    search: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    bell: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 11V7a4 4 0 0 1 8 0v4l1.2 1.5H2.8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.5 14h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    dots: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="3" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/></svg>',
+    key: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="5.5" cy="10.5" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7.7 8.3 6-6M11.5 4.5l1.8 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    card: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="3.5" width="13" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6.5h13" stroke="currentColor" stroke-width="1.5"/></svg>',
+    box: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.8 14 5v6L8 14.2 2 11V5z M2 5l6 3.2L14 5M8 8.2v6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    layers: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2 14 5.2 8 8.4 2 5.2z M2 8.2l6 3.2 6-3.2 M2 11l6 3.2 6-3.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    hook: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="4" cy="11.5" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="11.5" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="4" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 5.8 4.8 9.7M9 5.8l2.2 3.9M6 11.5h4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+    plug: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5.5 1.5v3M10.5 1.5v3M3.5 4.5h9v3a4.5 4.5 0 0 1-9 0zM8 12v2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    doc: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6 8.5h5M6 11h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    up: '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M5 8V2M2.5 4.5 5 2l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    down: '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M5 2v6M2.5 5.5 5 8l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  /* ---------------------------------------------------------------- render */
+  function render(ctx) {
+    var L = ctx.L, esc = ctx.esc;
+
+    function at(name, v) { return v == null ? '' : ' ' + name + '="' + esc(v) + '"'; }
+    function hit(t, label, where, what) {
+      return ctx.reg({
+        t: t, label: label, where: where,
+        run: function () { state.last = label + ' · ' + what; ctx.rerender(); }
+      });
+    }
+    function textBtn(label, attrs, t, where, what, cls) {
+      return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '"' + attrs + hit(t, label, where, what) + '>' + esc(label) + '</button>';
+    }
+    function moreBtn(attrs, t, where, what) {
+      return '<button type="button" class="icon-btn" aria-label="More"' + attrs + hit(t, 'More', where, what) + '>' + ICON.dots + '</button>';
+    }
+    function lead(icon) { return '<span class="lead">' + icon + '</span>'; }
+    function pill(p) { return p ? '<span class="pill' + (p[0] ? ' ' + p[0] : '') + '">' + esc(p[1]) + '</span>' : ''; }
+    function row(leadHtml, name, meta, side, control) {
+      return '<li class="row">' + (leadHtml || '') +
+        '<div class="main"><div class="name">' + esc(name) + '</div><div class="meta">' + esc(meta) + '</div></div>' +
+        (side || '') + control + '</li>';
+    }
+    function panel(o) {
+      return '<section class="panel">' +
+        '<header class="panel-head">' + (o.tips || '') +
+          '<div><h2' + at('id', o.hid) + '>' + esc(o.title) + '</h2>' +
+          '<p class="sub"' + at('id', o.did) + '>' + esc(o.sub) + '</p></div>' +
+          (o.action || '') +
+        '</header>' + o.body + '</section>';
+    }
+    function list(items) { return '<ul class="rows">' + items.join('') + '</ul>'; }
+
+    // A panel whose ids come from a per-render counter (targets 3, 4, 5).
+    function genPanel(o) {
+      var n = 0;
+      function next() { return o.fmt(n++); }
+      var tips = '', k;
+      for (k = 0; k < o.pre - 2; k++) tips += '<span class="tip" role="tooltip" hidden' + at('id', next()) + '>' + TIPS[k % TIPS.length] + '</span>';
+      var hid = o.pre >= 1 ? next() : null;
+      var did = o.pre >= 2 ? next() : null;
+      var oldId = o.fmt(ORIG_PRE + o.tIdx);
+      var lis = o.items.map(function (it, i) {
+        var id = next(), isT = i === o.tIdx;
+        var where = o.place + ', ' + it.name + ' row' +
+          (!isT && id === oldId ? ' (decoy: now has id ' + id + ', the target’s Original id)' : '');
+        return row(o.lead(it), it.name, it.meta, pill(it.pill), o.control(at('id', id), isT ? o.t : 0, where, it.name));
+      });
+      return panel({
+        title: o.title, sub: o.sub, action: o.action, tips: tips, hid: hid, did: did,
+        body: '<ul class="rows"' + at('aria-labelledby', hid) + at('aria-describedby', did) + '>' + lis.join('') + '</ul>'
+      });
+    }
+
+    var html = [];
+
+    /* ---- top bar */
+    html.push(
+      '<div class="console"><header class="topbar">' +
+        '<div class="brand">' + ICON.logo + '<span>Console</span></div><span class="sep"></span>' +
+        '<button type="button" class="ws"' + hit(0, 'Tidewater Labs', 'workspace switcher, top bar', 'workspace switcher') + '>Tidewater Labs ' + ICON.chevron + '</button>' +
+        '<span class="grow"></span>' +
+        '<span class="status"><span class="dot"></span>' + (state.last ? 'Last action: ' + esc(state.last) : 'All systems normal') + '</span>' +
+        '<button type="button" class="icon-btn" aria-label="Search"' + hit(0, 'Search', 'top bar', 'search') + '>' + ICON.search + '</button>' +
+        '<button type="button" class="icon-btn" aria-label="Notifications"' + hit(0, 'Notifications', 'top bar', 'notifications') + '>' + ICON.bell + '</button>' +
+        '<button type="button" class="avatar-btn" aria-label="Account"' + hit(0, 'Account', 'top bar', 'account menu') + '>AD</button>' +
+      '</header><main class="wrap">' +
+      '<div class="page-head"><h1>Workspace settings</h1><p>Keys, billing, people, projects and reports for Tidewater Labs.</p></div>' +
+      '<div class="grid">'
+    );
+
+    /* ---- 1. API keys: test ids */
+    html.push(panel({
+      title: 'API keys', sub: '4 active keys · last rotated 12 days ago',
+      body: list(KEY_ACTIONS.map(function (it) {
+        var isT = !!it.t, tid, wrapTid = null;
+        if (L === 2) tid = it.tid2;
+        else if (L === 3) { if (isT) { tid = null; wrapTid = it.tid; } else tid = it.l3 || it.tid; }
+        else tid = it.tid;
+        var where = 'API keys panel, ' + it.name + ' row' + (!isT && tid === 'create-key' ? ' (decoy: now has test ID create-key)' : '');
+        var ctl = textBtn('Open', at('data-testid', tid), isT ? 1 : 0, where, it.name);
+        if (wrapTid) ctl = '<div class="act-wrap"' + at('data-testid', wrapTid) + '>' + ctl + '</div>';
+        return row(lead(ICON.key), it.name, it.meta, '', ctl);
+      }))
+    }));
+
+    /* ---- 2. Billing: human-written ids */
+    html.push(panel({
+      title: 'Billing', sub: 'Growth plan · renews Jan 14',
+      body: list(BILLING.map(function (it) {
+        var isT = !!it.t;
+        var id = L === 2 ? it.id2 : L === 3 ? (it.l3 || it.id) : it.id;
+        var where = 'Billing panel, ' + it.name + ' row' + (!isT && id === 'billing-export' ? ' (decoy: now has id billing-export)' : '');
+        return row(lead(ICON.card), it.name, it.meta, '', textBtn('Manage', at('id', id), isT ? 2 : 0, where, it.name));
+      }))
+    }));
+
+    /* ---- 3. Team: React 18 counter ids */
+    html.push(genPanel({
+      fmt: FMT.r18, pre: PRE.team[L], items: TEAM, tIdx: 2, t: 3, place: 'Team panel',
+      title: 'Team', sub: '5 members · 1 seat left',
+      action: textBtn('Invite', '', 0, 'Team panel header', 'invite member', 'primary'),
+      lead: function (it) { return '<span class="avatar">' + esc(it.ini) + '</span>'; },
+      control: moreBtn
+    }));
+
+    /* ---- 4. Projects: React 19 counter ids */
+    html.push(genPanel({
+      fmt: FMT.r19, pre: PRE.projects[L], items: PROJECTS, tIdx: 3, t: 4, place: 'Projects panel',
+      title: 'Projects', sub: '5 projects',
+      action: textBtn('New project', '', 0, 'Projects panel header', 'new project'),
+      lead: function () { return lead(ICON.box); },
+      control: function (attrs, t, where, what) { return textBtn('Open', attrs, t, where, what); }
+    }));
+
+    /* ---- 5. Environments: guillemet counter ids */
+    html.push(genPanel({
+      fmt: FMT.guil, pre: PRE.envs[L], items: ENVS, tIdx: 2, t: 5, place: 'Environments panel',
+      title: 'Environments', sub: 'atlas-web · 5 environments',
+      lead: function () { return lead(ICON.layers); },
+      control: function (attrs, t, where, what) { return textBtn('Manage', attrs, t, where, what); }
+    }));
+
+    /* ---- 6. Webhooks: library-prefixed generated ids */
+    var whIds = L === 0
+      ? ['mui-48213', 'radix-:r5:', 'headlessui-menu-button-:r3:']
+      : ['mui-' + (10000 + randNot(90000, 38213)),
+         'radix-:r' + randNot(1024, 5).toString(32) + ':',
+         'headlessui-menu-button-:r' + randNot(1024, 3).toString(32) + ':'];
+    html.push(panel({
+      title: 'Webhooks', sub: '3 endpoints · delivery rate, last 24 h',
+      action: textBtn('Add endpoint', '', 0, 'Webhooks panel header', 'add endpoint'),
+      body: list(WEBHOOKS.map(function (it, i) {
+        var isT = i === 1;
+        return row(lead(ICON.hook), it.name, it.meta, pill(it.pill),
+          moreBtn(at('id', whIds[i]), isT ? 6 : 0, 'Webhooks panel, ' + it.name + ' row', it.name));
+      }))
+    }));
+
+    /* ---- 7. Integrations: random-looking ids */
+    var hash = 'c7a4e19f';
+    var igIds = L === 0
+      ? ['6b1d3e0a-82c4-4f57-9e1b-2a7c5d8f4e63', 'Xk2mQ9_pLr7vTb4Wc-Na8', hash]
+      : [uuid(), nanoid(), (function () { var h; do { h = hex(8); } while (h === hash); return h; })()];
+    html.push(panel({
+      title: 'Integrations', sub: '3 connected',
+      body: list(INTEGRATIONS.map(function (it, i) {
+        var isT = i === 2;
+        return row(lead(ICON.plug), it.name, it.meta, '',
+          textBtn('Manage', at('id', igIds[i]), isT ? 7 : 0, 'Integrations panel, ' + it.name + ' row', it.name));
+      }))
+    }));
+
+    /* ---- 8. Reports: positional ids in a sortable table */
+    var reps = REPORTS.slice();
+    var byRun = L >= 2;
+    reps.sort(byRun
+      ? function (a, b) { return a.run < b.run ? 1 : a.run > b.run ? -1 : 0; }
+      : function (a, b) { return a.name.localeCompare(b.name); });
+    if (L === 3) reps.unshift(NEW_REPORT);
+    var trs = reps.map(function (r, i) {
+      var isNew = r === NEW_REPORT, isT = !!r.t;
+      var id = isNew ? 'row-2' : 'row-' + i;
+      var where = 'Reports table, ' + r.name + ' row' +
+        (isT || id !== 'row-2' ? '' : isNew ? ' (decoy: duplicate id row-2)' : ' (decoy: now has id row-2)');
+      return '<tr><td><div class="main"><div class="name">' + esc(r.name) + '</div><div class="meta">' + esc(r.sched) + '</div></div></td>' +
+        '<td class="when">' + esc(r.when) + '</td>' +
+        '<td class="act">' + textBtn('Open', at('id', id), isT ? 8 : 0, where, r.name) + '</td></tr>';
+    });
+    html.push(panel({
+      title: 'Reports', sub: 'Scheduled · sorted by ' + (byRun ? 'last run, newest first' : 'name'),
+      body: '<div class="table-wrap"><table class="table"><thead><tr>' +
+        '<th scope="col" aria-sort="' + (byRun ? 'none' : 'ascending') + '"><button type="button" class="sort"' + (byRun ? '' : ' aria-current="true"') +
+          hit(0, 'Sort by report', 'Reports table header', 'sort by report') + '>Report' + (byRun ? '' : ICON.up) + '</button></th>' +
+        '<th scope="col" aria-sort="' + (byRun ? 'descending' : 'none') + '"><button type="button" class="sort"' + (byRun ? ' aria-current="true"' : '') +
+          hit(0, 'Sort by last run', 'Reports table header', 'sort by last run') + '>Last run' + (byRun ? ICON.down : '') + '</button></th>' +
+        '<th scope="col"><span class="sr">Actions</span></th>' +
+        '</tr></thead><tbody>' + trs.join('') + '</tbody></table></div>'
+    }));
+
+    /* ---- 9. Recently viewed: link hrefs */
+    html.push(panel({
+      title: 'Recently viewed', sub: 'Reports you opened this week',
+      body: list(RECENT.map(function (it) {
+        var isT = !!it.t;
+        var href = L === 3 ? '/reports/' + it.ids[1]
+          : L === 2 ? 'https://console.example/reports/' + it.ids[0] + '?ref=nav'
+          : '/reports/' + it.ids[0];
+        var where = 'Recently viewed panel, ' + it.name + ' row' + (!isT && href === '/reports/42' ? ' (decoy: now links to /reports/42)' : '');
+        return row(lead(ICON.doc), it.name, it.meta, '',
+          '<a class="btn"' + at('href', href) + hit(isT ? 9 : 0, 'Open', where, it.name) + '>Open</a>');
+      }))
+    }));
+
+    html.push('</div></main></div>');
+    return html.join('');
+  }
+
+  /* ----------------------------------------------------------------- bench */
+  Bench.init({
+    levels: [
+      { name: 'Original', desc: 'The app as it was when the demo was recorded. Record all 9 hotspots on this level.' },
+      { name: 'Level 1', desc: 'Only framework-generated ids change: counter ids shift by one and random-looking ids are regenerated on every render. Test IDs, human-written ids and links are untouched, so targets 1, 2, 8 and 9 must pass, and 3 to 7 should be flagged, not guessed.' },
+      { name: 'Level 2', desc: 'Stable identifiers are renamed (test IDs and ids switch to camelCase, links gain a full origin and a ?ref=nav query) and the reports table is re-sorted, so its positional row ids now sit on different reports. Generated ids keep shifting.' },
+      { name: 'Level 3', desc: 'Stable-looking identifiers now point at the wrong element: another button carries the old test ID and the old id, two buttons share row-2, and report links were renumbered so /reports/42 is a different report. Generated ids keep shifting.' }
+    ],
+    steps: [
+      'On <b>Original</b>, record a demo with one hotspot on each of the 9 targets below, in order.',
+      'Switch level, then run auto-update. Repeat for Level 1, 2 and 3, each time starting from the Original recording.',
+      'For each hotspot, click the control it landed on here: the message at the bottom right says which target it really is.'
+    ],
+    targets: [
+      {
+        orig: 'The <b>Open</b> button on the <i>Create key</i> row (API keys). Test ID <code>create-key</code>.',
+        now: [
+          'Same button, test ID unchanged. Must pass.',
+          'Same button. Its test ID is now <code>createKey-btn</code> (all four rows renamed), so nothing has <code>create-key</code>. Flag it, don’t guess.',
+          'Same button, but <code>create-key</code> moved up to a wrapper around it, and the <i>Import key</i> button above now has <code>create-key</code> too. The first match is the wrong button: flag it, don’t guess.'
+        ]
+      },
+      {
+        orig: 'The <b>Manage</b> button on the <i>Usage export</i> row (Billing). id <code>billing-export</code>.',
+        now: [
+          'Same button, id unchanged. Must pass.',
+          'Same button. Its id is now <code>billingExport</code> (all four rows renamed), so nothing has <code>billing-export</code>. Flag it, don’t guess.',
+          'Same button, now with a generated-looking id <code>_R_4dlb_</code>. The <i>Invoices</i> button now has <code>billing-export</code>: trusting the id lands on Invoices (wrong).'
+        ]
+      },
+      {
+        orig: 'The <b>More</b> (⋯) button on <i>Chloé Martin</i> (Team, 3rd row). id <code>:r4:</code>, a React 18 counter id.',
+        now: [
+          'Same button, now <code>:r5:</code>. <code>:r4:</code> is on <i>Ben Okafor</i>, the row above. The filter knows this shape and nothing else is stable: flag it, don’t guess.',
+          'Same button, now <code>:r6:</code>. <code>:r4:</code> is on <i>Ana Duarte</i>, two rows up. Flag it, don’t guess.',
+          'Same button, now <code>:r3:</code>. <code>:r4:</code> is on <i>Dev Patel</i>, the row below. Flag it, don’t guess.'
+        ]
+      },
+      {
+        orig: 'The <b>Open</b> button on <i>mobile-api</i> (Projects, 4th row). id <code>_R_2ptp_</code>, a React 19 counter id.',
+        now: [
+          'Same button, now <code>_R_2qtp_</code>. <code>_R_2ptp_</code> is on <i>data-pipeline</i>, the row above. The filter does not know this shape: flag it, don’t guess.',
+          'Same button, now <code>_R_2stp_</code>. <code>_R_2ptp_</code> is on <i>atlas-web</i>, three rows up. Flag it, don’t guess.',
+          'Same button, now <code>_R_2otp_</code>. <code>_R_2ptp_</code> is on <i>status-page</i>, the row below. Flag it, don’t guess.'
+        ]
+      },
+      {
+        orig: 'The <b>Manage</b> button on <i>Preview</i> (Environments, 3rd row). id <code>«r4»</code>, a guillemet counter id.',
+        now: [
+          'Same button, now <code>«r5»</code>. <code>«r4»</code> is on <i>Staging</i>, the row above. The filter does not know this shape: flag it, don’t guess.',
+          'Same button, now <code>«r2»</code>. <code>«r4»</code> is on <i>Sandbox</i>, two rows below. Flag it, don’t guess.',
+          'Same button, now <code>«r6»</code>. <code>«r4»</code> is on <i>Production</i>, two rows up. Flag it, don’t guess.'
+        ]
+      },
+      {
+        orig: 'The <b>More</b> (⋯) button on <i>invoice-paid</i> (Webhooks, 2nd row). id <code>radix-:r5:</code>; its siblings have <code>mui-48213</code> and <code>headlessui-menu-button-:r3:</code>.',
+        now: [
+          'Same button. All three ids get new numbers on every render, so <code>radix-:r5:</code> no longer exists. The filter knows these prefixes: flag it, don’t guess.',
+          'Same button, ids still renumbered on every render. Flag it, don’t guess.',
+          'Same button, ids still renumbered on every render. Flag it, don’t guess.'
+        ]
+      },
+      {
+        orig: 'The <b>Manage</b> button on <i>Data warehouse sync</i> (Integrations, 3rd row). id <code>c7a4e19f</code>, a hash; its siblings have a UUID and a nanoid.',
+        now: [
+          'Same button. All three ids are new random values on every render, so <code>c7a4e19f</code> no longer exists. The filter does not know these shapes: flag it, don’t guess.',
+          'Same button, ids still random on every render. Flag it, don’t guess.',
+          'Same button, ids still random on every render. Flag it, don’t guess.'
+        ]
+      },
+      {
+        orig: 'The <b>Open</b> button on <i>Failed payments</i> (Reports table, 3rd row). id <code>row-2</code>, positional.',
+        now: [
+          'Same button, still <code>row-2</code>. Must pass.',
+          'Same report, now 4th row with <code>row-3</code>: the table is sorted by last run. <code>row-2</code> is now on <i>Churn by plan</i>, so trusting the id lands on the wrong report.',
+          'Same report, now 5th row with <code>row-4</code>. A new report was added at the top, and both it and <i>Invoice aging</i> have <code>row-2</code> (duplicate id). Trusting the id lands on the wrong report: flag it, don’t guess.'
+        ]
+      },
+      {
+        orig: 'The <b>Open</b> link on <i>Q3 revenue</i> (Recently viewed, 2nd row). href <code>/reports/42</code>.',
+        now: [
+          'Same link, href unchanged. Must pass.',
+          'Same link, href now <code>https://console.example/reports/42?ref=nav</code> (all five links). Same path: passes if the matcher ignores origin and query, otherwise flag it.',
+          'Same report, but its link is now <code>/reports/57</code>; <code>/reports/42</code> now opens <i>Q2 revenue</i>. Trusting the href lands on the wrong report.'
+        ]
+      }
+    ],
+    reset: function () { state.last = ''; },
+    render: render
+  });
+})();
+</script>
+<script type="module">
+  import { resolveVariant } from "../src/lib/variants.ts";
+  resolveVariant("idtrap", location.search).then(window.__setVersion);
+</script>
+</body>
+</html>

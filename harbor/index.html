@@ -1,0 +1,547 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Harbor Ops test app</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: slim harness strip, then a console shell: a dark navy rail on the left and a light canvas of floating cards. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --raised: #f1f3f7; --fg: #0c1424; --muted: #626e86;
+  --line: #e5e8ee; --line-strong: #d3d8e2;
+  --accent: #0a7d8a; --accent-2: #19b8a8; --accent-fg: #ffffff; --accent-soft: #e2f4f3;
+  --warn: #b45309; --warn-soft: #fdf0dc; --ok: #15803d; --ok-soft: #e3f5e8;
+  --side-bg: #0a1424; --side-fg: #c3cddd; --side-muted: #6f7d95; --side-active: #15223a; --side-hi: #5eead4;
+  --harness: #05090f; --harness-fg: #d5dce8;
+  --toast-bg: #0c1424; --toast-fg: #f3f6fa;
+  --glow: rgb(25 184 168 / .10);
+  --shadow: 0 1px 2px rgb(12 20 36 / .04), 0 4px 14px rgb(12 20 36 / .05);
+  --shadow-lg: 0 30px 70px -10px rgb(12 20 36 / .30);
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #080d16; --surface: #0f1724; --raised: #152033; --fg: #e7ecf4; --muted: #8c98ae;
+  --line: #1c2839; --line-strong: #2a3850;
+  --accent: #2cc9b5; --accent-2: #5eead4; --accent-fg: #04201d; --accent-soft: #0e2d2d;
+  --warn: #f5a524; --warn-soft: #33240b; --ok: #4ade80; --ok-soft: #0f2a1a;
+  --side-bg: #050a13; --side-fg: #b9c4d6; --side-muted: #5f6c84; --side-active: #111c2f; --side-hi: #5eead4;
+  --harness: #000000; --harness-fg: #c9d2e0;
+  --toast-bg: #e7ecf4; --toast-fg: #0c1424;
+  --glow: rgb(45 212 191 / .08);
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 14px rgb(0 0 0 / .25);
+  --shadow-lg: 0 30px 70px -10px rgb(0 0 0 / .6);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #080d16; --surface: #0f1724; --raised: #152033; --fg: #e7ecf4; --muted: #8c98ae;
+  --line: #1c2839; --line-strong: #2a3850;
+  --accent: #2cc9b5; --accent-2: #5eead4; --accent-fg: #04201d; --accent-soft: #0e2d2d;
+  --warn: #f5a524; --warn-soft: #33240b; --ok: #4ade80; --ok-soft: #0f2a1a;
+  --side-bg: #050a13; --side-fg: #b9c4d6; --side-muted: #5f6c84; --side-active: #111c2f; --side-hi: #5eead4;
+  --harness: #000000; --harness-fg: #c9d2e0;
+  --toast-bg: #e7ecf4; --toast-fg: #0c1424;
+  --glow: rgb(45 212 191 / .08);
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 14px rgb(0 0 0 / .25);
+  --shadow-lg: 0 30px 70px -10px rgb(0 0 0 / .6);
+  color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased }
+button { font: inherit }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+
+.harness { background: var(--harness); color: var(--harness-fg); padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-size: 13px }
+.h-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
+.h-row strong { font-weight: 600; display: inline-flex; align-items: center; gap: 8px }
+.h-row strong::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 3px rgb(245 158 11 / .25) }
+.h-row .h-sub { opacity: .6 }
+.h-switch { margin-left: auto; display: flex; gap: 2px; padding: 3px; background: rgb(255 255 255 / .08); border-radius: 999px }
+.h-switch a { color: inherit; text-decoration: none; padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500; opacity: .7 }
+.h-switch a[aria-current="true"] { background: var(--harness-fg); color: var(--harness); opacity: 1 }
+.harness details { margin-top: 6px }
+.harness summary { cursor: pointer; opacity: .75 }
+.notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-block: 10px 6px; max-width: 1000px }
+.notes ol { margin: 0; padding-left: 20px; display: grid; gap: 2px }
+.notes-table { overflow-x: auto }
+.notes table { border-collapse: collapse; width: 100%; min-width: 560px }
+.notes th, .notes td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid rgb(255 255 255 / .1) }
+.notes th { font-weight: 500; opacity: .7 }
+.notes code { font-family: var(--mono); font-size: 12px }
+
+.shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: calc(100vh - 42px); background: linear-gradient(90deg, var(--side-bg) 236px, transparent 236px) }
+ho-sidebar { display: block; background: var(--side-bg); padding: 18px 12px; position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto }
+main { padding-block: 32px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; background: radial-gradient(900px 360px at 85% -8%, var(--glow), transparent 70%), var(--bg) }
+@media (min-width: 900px) { main { padding-left: 40px; padding-right: max(40px, env(safe-area-inset-right, 0px)) } }
+.view { max-width: 1060px; display: grid; gap: 22px; animation: rise .25s ease-out }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px }
+.page-head > div { display: grid; gap: 4px }
+.eyebrow { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: .06em; text-transform: uppercase }
+.view h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; text-wrap: balance }
+.lede { margin: 0; color: var(--muted) }
+.live { display: inline-flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; box-shadow: var(--shadow) }
+.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft) }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); display: grid; gap: 8px }
+.tile .top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13px; font-weight: 500 }
+.ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent) }
+.ic.warn { background: var(--warn-soft); color: var(--warn) }
+.tile .n { font-family: var(--mono); font-size: 30px; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1 }
+.tile .d { font-size: 12.5px; color: var(--muted) }
+.tile .d b { color: var(--ok); font-weight: 500 }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); display: grid; gap: 14px; min-width: 0 }
+.card h2 { margin: 0; font-size: 15px; font-weight: 600 }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px }
+.card-head span { color: var(--muted); font-size: 12.5px }
+.cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 140px }
+.col { display: grid; gap: 6px; justify-items: center; align-content: end; height: 100% }
+.col i { width: 100%; max-width: 34px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, var(--accent-2), var(--accent)); opacity: .9 }
+.col.dim i { background: var(--line-strong) }
+.col span { font-size: 11.5px; color: var(--muted); font-family: var(--mono) }
+.feed { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none }
+.feed li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; font-size: 13px }
+.feed li b { font-weight: 500 }
+.feed li small { display: block; color: var(--muted); font-size: 12px }
+.feed .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 6px; box-shadow: 0 0 0 3px var(--accent-soft) }
+.feed .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft) }
+.attention { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow) }
+.attention b { font-weight: 600 }
+.attention span { color: var(--muted) }
+ho-table, ho-panel { display: block; min-width: 0 }
+.view { grid-template-columns: minmax(0, 1fr) }
+
+.portal-overlay { position: fixed; inset: 0; background: rgb(5 9 16 / .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px; z-index: 50; animation: fade .15s ease-out }
+.portal-dialog { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 20px; padding: 24px; width: min(440px, 100%); display: grid; gap: 14px; box-shadow: var(--shadow-lg); animation: pop .18s ease-out }
+.portal-dialog h2 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.015em }
+.portal-dialog > div:nth-child(2) { color: var(--muted) }
+.portal-dialog .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px }
+.btn { border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 8px 15px; font-weight: 500; cursor: pointer; transition: background .15s, filter .15s, transform .05s }
+.btn:hover { background: var(--raised) }
+.btn:active { transform: translateY(1px) }
+.btn.primary { background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: var(--accent-fg); border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 6px 16px -6px var(--accent) }
+.btn.primary:hover { filter: brightness(1.06) }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--toast-bg); color: var(--toast-fg); padding: 12px 16px; border-radius: 14px; z-index: 60; display: flex; gap: 10px; align-items: center; box-shadow: var(--shadow-lg); animation: rise .2s ease-out; font-weight: 500 }
+.toast::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #22c55e; color: #fff; font-size: 12px; font-weight: 700 }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px) } }
+@keyframes pop { from { opacity: 0; transform: scale(.97) } }
+@keyframes fade { from { opacity: 0 } }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr } }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; background: none }
+  ho-sidebar { padding: 12px; position: static; height: auto }
+  .view h1 { font-size: 24px }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+</style>
+
+<script src="../artifact-runtime.js"></script>
+<div id="app"></div>
+
+<script>
+(function () {
+  "use strict";
+  for (const tag of ["ho-sidebar", "ho-table", "ho-panel", "ho-card", "ho-actions"]) {
+    if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {});
+  }
+
+  const variant = () => window.__version === "variant";
+  const genId = (s) => { let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return "ho-" + h.toString(16).slice(-6); };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // A JS string literal that is safe to place inside an inline <script>.
+  const jsStr = (s) => JSON.stringify(s).replace(/<\//g, "<\\/");
+  const timers = new Set();
+  const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+
+  const svg = (d, size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    shipments: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+    carriers: '<path d="M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/><path d="M4 17 3 12h18l-2 5"/><path d="M8 12V7h8v5"/><path d="M12 7V3"/>',
+    teu: '<rect x="3" y="7" width="18" height="12" rx="1.5"/><path d="M7 7v12M11 7v12M15 7v12M19 7v12"/>',
+    alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'
+  };
+
+  const SHIPMENTS = [
+    { id: "SH-2038", route: "Antwerp → Montréal", eta: "Dec 9", d: 9, teu: 4 },
+    { id: "SH-2039", route: "Hamburg → New York", eta: "Dec 14", d: 14, teu: 2 },
+    { id: "SH-2041", route: "Rotterdam → Halifax", eta: "Dec 18", d: 18, teu: 6 },
+    { id: "SH-2044", route: "Le Havre → Boston", eta: "Dec 6", d: 6, teu: 1 },
+    { id: "SH-2047", route: "Bremerhaven → Savannah", eta: "Dec 11", d: 11, teu: 3 },
+    { id: "SH-2050", route: "Gdańsk → Baltimore", eta: "Dec 21", d: 21, teu: 5 },
+    { id: "SH-2052", route: "Felixstowe → Norfolk", eta: "Dec 8", d: 8, teu: 2 },
+    { id: "SH-2055", route: "Valencia → Charleston", eta: "Dec 3", d: 3, teu: 4 }
+  ];
+  const BASE_CARRIERS = { "SH-2038": "Baltic Line", "SH-2039": "Nordline Freight", "SH-2044": "Atlas Ocean", "SH-2047": "Corran Shipping", "SH-2050": "Baltic Line", "SH-2052": "Atlas Ocean", "SH-2055": "Nordline Freight" };
+  const CARRIERS = [
+    { name: "Nordline Freight", rate: "$2,480", days: "11 days" },
+    { name: "Baltic Line", rate: "$2,610", days: "10 days" },
+    { name: "Atlas Ocean", rate: "$2,750", days: "9 days" },
+    { name: "Corran Shipping", rate: "$2,990", days: "8 days" }
+  ];
+  const CARRIER_COLOR = { "Nordline Freight": "#0a7d8a", "Baltic Line": "#5b5bd6", "Atlas Ocean": "#c2410c", "Corran Shipping": "#be185d" };
+  const initials = (n) => n.split(" ").map((w) => w[0]).join("").slice(0, 2);
+  const routeHtml = (r) => esc(r).replace(" → ", ' <span class="arr">→</span> ');
+
+  const SH_CSS = `
+    :host { display: block; color: var(--fg); font-family: var(--sans) }
+    * { box-sizing: border-box }
+    button, [role="link"] { font: inherit }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+    svg { flex: none }
+    .side { display: flex; flex-direction: column; gap: 22px; min-height: calc(100vh - 36px) }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px; color: #fff; font-weight: 600; font-size: 15px; letter-spacing: -0.01em }
+    .mark { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #5eead4, #0a7d8a); display: grid; place-items: center; color: #04201d; box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 6px 16px -6px #19b8a8 }
+    .sec { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--side-muted); padding: 0 10px 8px; font-weight: 500 }
+    .nav { display: grid; gap: 2px }
+    .nav button, .nav [role="link"] { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; color: var(--side-fg); padding: 9px 10px; border-radius: 9px; cursor: pointer; font-size: 14px; transition: background .15s, color .15s }
+    .nav button:hover, .nav [role="link"]:hover { background: var(--side-active); color: #fff }
+    .nav svg { color: var(--side-muted); transition: color .15s }
+    .nav [aria-current="page"] { background: var(--side-active); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07) }
+    .nav [aria-current="page"] svg { color: var(--side-hi) }
+    .ws { margin-top: auto; border-top: 1px solid rgb(255 255 255 / .07); padding: 14px 8px 0; display: flex; gap: 10px; align-items: center; color: var(--side-fg); font-size: 13px }
+    .ws .av { width: 30px; height: 30px; border-radius: 50%; background: #1b2a44; color: #bfe9e3; display: grid; place-items: center; font-size: 11px; font-weight: 600 }
+    .ws small { display: block; color: var(--side-muted); font-size: 12px }
+    @media (max-width: 760px) {
+      .side { min-height: 0; flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap }
+      .sec, .ws { display: none }
+      .nav { display: flex; gap: 4px; flex-wrap: wrap }
+      .nav button, .nav [role="link"] { width: auto; padding: 7px 10px }
+    }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow) }
+    .scroll { overflow-x: auto }
+    table { border-collapse: collapse; width: 100%; min-width: 660px }
+    th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); white-space: nowrap }
+    th { font-size: 12px; color: var(--muted); font-weight: 500; background: var(--raised) }
+    tbody tr { transition: background .12s }
+    tbody tr:hover { background: var(--raised) }
+    tr:last-child td { border-bottom: 0 }
+    td:last-child { text-align: right }
+    .idb { font-family: var(--mono); font-size: 12.5px; background: var(--raised); border: 1px solid var(--line); border-radius: 7px; padding: 3px 8px }
+    .route { font-weight: 500 }
+    .arr { color: var(--muted); margin: 0 3px; font-weight: 400 }
+    td.mono { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums }
+    .carrier { display: inline-flex; gap: 9px; align-items: center; font-weight: 500 }
+    .av { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 10.5px; font-weight: 600; color: #fff; letter-spacing: .02em }
+    .sk { height: 12px; border-radius: 6px; width: 70%; background: linear-gradient(90deg, var(--raised) 0%, var(--line) 50%, var(--raised) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite }
+    @keyframes shimmer { to { background-position: -200% 0 } }
+    .btn { border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 7px 14px; font-weight: 500; cursor: pointer; transition: background .15s, filter .15s, transform .05s }
+    .btn:hover { background: var(--raised) }
+    .btn:active { transform: translateY(1px) }
+    .btn.primary { background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: var(--accent-fg); border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 6px 16px -6px var(--accent) }
+    .btn.primary:hover { filter: brightness(1.06) }
+    .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok) }
+    .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+    .pill.warn { background: var(--warn-soft); color: var(--warn) }
+
+    .panel { display: grid; gap: 20px; animation: rise .25s ease-out }
+    .panel header { display: grid; gap: 10px }
+    .eyebrow { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: .06em; text-transform: uppercase }
+    .panel h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.15 }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px }
+    .meta span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; color: var(--muted) }
+    .meta span b { color: var(--fg); font-weight: 500 }
+    .track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; box-shadow: var(--shadow) }
+    .stp { display: grid; gap: 8px; font-size: 12.5px; color: var(--muted) }
+    .stp i { height: 4px; border-radius: 4px; background: var(--line) }
+    .stp.done i { background: linear-gradient(90deg, var(--accent-2), var(--accent)) }
+    .stp.now i { background: linear-gradient(90deg, var(--warn), var(--line)) }
+    .stp.done, .stp.now { color: var(--fg); font-weight: 500 }
+    .inner { padding: 20px; display: grid; gap: 14px }
+    .inner h2 { margin: 0; font-size: 15px; font-weight: 600 }
+    .inner p { margin: 0 }
+    .inner .sub { color: var(--muted); font-size: 13px }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+    .mobile-bar { display: none; gap: 8px }
+    @media (max-width: 480px) { .mobile-bar { display: flex } }
+    .picker { animation: rise .25s ease-out }
+    .picker iframe { width: 100%; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); display: block; box-shadow: var(--shadow) }
+    .status { color: var(--muted); font-size: 13px; display: flex; gap: 10px; align-items: center; margin: 0 }
+    .status::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--accent); animation: spin .7s linear infinite }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px) } }
+    dialog { border: 1px solid var(--line); border-radius: 20px; padding: 24px; width: min(460px, 92vw); background: var(--surface); color: var(--fg); box-shadow: var(--shadow-lg) }
+    dialog::backdrop { background: rgb(5 9 16 / .45); backdrop-filter: blur(6px) }
+    dialog h2 { margin: 0 0 8px; font-size: 19px; font-weight: 600; letter-spacing: -0.015em }
+    dialog > div:first-of-type { color: var(--muted) }
+    dialog .bar { justify-content: flex-end; margin-top: 18px }
+    @media (max-width: 560px) { .track { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+  `;
+
+  let state;
+  const app = document.getElementById("app");
+
+  function syncHarness() {
+  }
+
+  function boot() {
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
+    document.querySelectorAll(".portal-overlay, .toast").forEach((n) => n.remove());
+    state = { view: "overview", ship: null, assigned: {}, pickerOpen: false };
+    syncHarness();
+    renderShell();
+  }
+
+  function renderShell() {
+    app.innerHTML = "";
+    const shell = document.createElement("div");
+    shell.className = "shell";
+    const side = document.createElement("ho-sidebar");
+    const sideRoot = side.attachShadow({ mode: variant() ? "closed" : "open" });
+    const items = [["overview", "Overview"], ["shipments", "Shipments"], ["carriers", "Carriers"]];
+    const cur = state.view === "detail" ? "shipments" : state.view;
+    sideRoot.innerHTML = `<style>${SH_CSS}</style><div class="side">
+      <div class="brand"><span class="mark">${svg(ICON.shipments, 16)}</span>Harbor Ops</div>
+      <div><div class="sec">Workspace</div><nav class="nav" aria-label="Main">` +
+      items.map(([v, label]) => variant()
+        ? `<div role="link" tabindex="0" data-view="${v}" ${cur === v ? 'aria-current="page"' : ""}>${svg(ICON[v])}${label}</div>`
+        : `<button type="button" data-view="${v}" data-testid="nav-${v}" id="nav-${v}" ${cur === v ? 'aria-current="page"' : ""}>${svg(ICON[v])}${label}</button>`
+      ).join("") + `</nav></div>
+      <div class="ws"><span class="av">NA</span><div>North Atlantic<small>Week 49 · 3 ports</small></div></div></div>`;
+    const go = (e) => { const t = e.target.closest("[data-view]"); if (t) { state.view = t.dataset.view; state.ship = null; renderShell(); } };
+    sideRoot.addEventListener("click", go);
+    sideRoot.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
+
+    const main = document.createElement("main");
+    shell.append(side, main);
+    app.append(shell);
+    if (state.view === "overview") renderOverview(main);
+    else if (state.view === "shipments") renderShipments(main);
+    else if (state.view === "carriers") renderCarriers(main);
+    else renderDetail(main);
+  }
+
+  function renderOverview(main) {
+    const open = SHIPMENTS.filter((s) => !carrierOf(s.id)).length;
+    const week = [["Mon", 3], ["Tue", 5], ["Wed", 4], ["Thu", 7], ["Fri", 6], ["Sat", 2], ["Sun", 1]];
+    const max = Math.max(...week.map((w) => w[1]));
+    main.innerHTML = `<section class="view">
+      <div class="page-head"><div><span class="eyebrow">North Atlantic lane</span><h1>Overview</h1></div><span class="live">Live · week 49</span></div>
+      <div class="tiles">
+        <div class="tile"><div class="top">Active shipments<span class="ic">${svg(ICON.shipments)}</span></div><div class="n">${SHIPMENTS.length}</div><div class="d"><b>+2</b> since last week</div></div>
+        <div class="tile"><div class="top">TEU on the water<span class="ic">${svg(ICON.teu)}</span></div><div class="n">${SHIPMENTS.reduce((a, s) => a + s.teu, 0)}</div><div class="d"><b>+5</b> since last week</div></div>
+        <div class="tile"><div class="top">Need a carrier<span class="ic${open ? " warn" : ""}">${svg(ICON.alert)}</span></div><div class="n">${open}</div><div class="d">${open ? "Book before Dec 10 cut-off" : "All shipments booked"}</div></div>
+      </div>
+      ${open ? `<div class="attention"><span class="ic warn">${svg(ICON.alert)}</span><div><b>SH-2041 (Rotterdam → Halifax) has no carrier.</b> <span>Open it from Shipments.</span></div></div>` : ""}
+      <div class="grid2">
+        <div class="card"><div class="card-head"><h2>Departures this week</h2><span>Containers loaded per day</span></div>
+          <div class="cols">${week.map(([d, n]) => `<div class="col${n < 3 ? " dim" : ""}"><i style="height:${Math.round((n / max) * 100)}px"></i><span>${d}</span></div>`).join("")}</div></div>
+        <div class="card"><h2>Recent activity</h2><ul class="feed">
+          <li><span class="dot"></span><div><b>SH-2055 departed Valencia</b><small>Nordline Freight · 2 h ago</small></div></li>
+          <li><span class="dot"></span><div><b>SH-2044 cleared customs</b><small>Le Havre · 5 h ago</small></div></li>
+          <li><span class="dot warn"></span><div><b>SH-2041 still unassigned</b><small>Cut-off in 8 days</small></div></li>
+        </ul></div>
+      </div>
+    </section>`;
+  }
+
+  function renderCarriers(main) {
+    main.innerHTML = `<section class="view"><div class="page-head"><div><span class="eyebrow">Partners</span><h1>Carriers</h1></div></div><div class="tiles">` +
+      CARRIERS.map((c) => `<div class="tile"><div class="top">${c.name}<span class="ic" style="background:${CARRIER_COLOR[c.name]};color:#fff">${initials(c.name)}</span></div><div class="n">${c.rate}</div><div class="d">${c.days} transit, per 40 ft</div></div>`).join("") +
+      `</div></section>`;
+  }
+
+  const carrierOf = (id) => state.assigned[id] || BASE_CARRIERS[id] || null;
+
+  function renderShipments(main) {
+    main.innerHTML = `<section class="view"><div class="page-head"><div><span class="eyebrow">North Atlantic lane</span><h1>Shipments</h1><p class="lede">Open a shipment to assign or change its carrier.</p></div><span class="live">${SHIPMENTS.length} active</span></div></section>`;
+    const host = document.createElement("ho-table");
+    main.firstElementChild.append(host);
+    const root = host.attachShadow({ mode: "open" });
+    const skeleton = Array.from({ length: 6 }, () => `<tr><td><div class="sk"></div></td><td><div class="sk"></div></td><td><div class="sk"></div></td><td><div class="sk"></div></td><td></td></tr>`).join("");
+    const head = `<thead><tr><th>Shipment</th><th>Route</th><th>ETA</th><th>Carrier</th><th><span hidden>Action</span></th></tr></thead>`;
+    root.innerHTML = `<style>${SH_CSS}</style><div class="card scroll"><table aria-label="Shipments" aria-busy="true">${head}<tbody>${skeleton}</tbody></table></div>`;
+    const fill = () => {
+      const rows = variant() ? [...SHIPMENTS].sort((a, b) => a.d - b.d) : SHIPMENTS;
+      const tbody = document.createElement("tbody");
+      tbody.innerHTML = rows.map((s) => {
+        const c = carrierOf(s.id);
+        const btn = variant()
+          ? `<button class="btn" type="button" id="${genId(s.id + "-open-v2")}" data-ship="${s.id}">Open</button>`
+          : `<button class="btn" type="button" id="open-${s.id.toLowerCase()}" data-testid="open-shipment" data-ship="${s.id}" aria-label="Open ${s.id}">Open</button>`;
+        const carrier = c ? `<span class="carrier"><span class="av" style="background:${CARRIER_COLOR[c]}" aria-hidden="true">${initials(c)}</span>${esc(c)}</span>` : '<span class="pill warn">Needs carrier</span>';
+        return `<tr><td><span class="idb">${s.id}</span></td><td class="route">${routeHtml(s.route)}</td><td class="mono">${s.eta}</td><td>${carrier}</td><td>${btn}</td></tr>`;
+      }).join("");
+      const table = root.querySelector("table");
+      table.querySelector("tbody").replaceWith(tbody);
+      table.setAttribute("aria-busy", "false");
+    };
+    later(fill, variant() ? 3000 : 700);
+    if (variant()) later(fill, 3600);
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ship]");
+      if (b) { state.view = "detail"; state.ship = b.dataset.ship; state.pickerOpen = false; renderShell(); }
+    });
+  }
+
+  function renderDetail(main) {
+    const s = SHIPMENTS.find((x) => x.id === state.ship);
+    const c = carrierOf(s.id);
+    main.innerHTML = `<section class="view"></section>`;
+    const panel = document.createElement("ho-panel");
+    main.firstElementChild.append(panel);
+    const pRoot = panel.attachShadow({ mode: "open" });
+    const steps = [["Booked", "done"], ["Carrier", c ? "done" : "now"], ["Departed", ""], ["Arrived", ""]];
+    pRoot.innerHTML = `<style>${SH_CSS}</style><div class="panel">
+      <header><span class="eyebrow">Shipment</span><h1>${s.id}</h1>
+        <div class="meta"><span><b>${esc(s.route)}</b></span><span>ETA <b>${s.eta}</b></span><span><b>${s.teu}</b> TEU</span></div></header>
+      <div class="track" aria-label="Progress">${steps.map(([l, st]) => `<div class="stp ${st}"><i></i>${l}</div>`).join("")}</div>
+      ${variant() ? `<div class="mobile-bar"><button class="btn" type="button" data-assign>Assign carrier</button></div>` : ""}
+      <ho-card></ho-card>
+      <div class="picker-slot"></div>
+    </div>`;
+    const card = pRoot.querySelector("ho-card");
+    const cRoot = card.attachShadow({ mode: "open" });
+    const carrierLine = c
+      ? `<p><span class="carrier"><span class="av" style="background:${CARRIER_COLOR[c]}" aria-hidden="true">${initials(c)}</span>${esc(c)}</span></p>`
+      : `<p><span class="pill warn">No carrier assigned</span></p><p class="sub">Pick a carrier from the exchange to book space before the Dec 10 cut-off.</p>`;
+    const label = c ? "Change carrier" : "Assign carrier";
+    if (!variant()) {
+      cRoot.innerHTML = `<style>${SH_CSS}</style><div class="card"><div class="inner"><h2>Carrier</h2>${carrierLine}
+        <div class="bar"><button class="btn primary" type="button" id="assign-carrier" data-testid="assign-carrier" data-assign>${label}</button></div></div></div>`;
+    } else {
+      cRoot.innerHTML = `<style>${SH_CSS}</style><div class="card"><div class="inner"><h2>Carrier</h2>${carrierLine}
+        <ho-actions><button class="btn primary" type="button" id="${genId(s.id + "-assign-v2")}" data-assign>${label}</button></ho-actions></div></div>`;
+      const actions = cRoot.querySelector("ho-actions");
+      const aRoot = actions.attachShadow({ mode: "open" });
+      aRoot.innerHTML = `<style>${SH_CSS}</style><div class="bar"><slot></slot><button class="btn" type="button" aria-label="More carrier actions">⋯</button></div>`;
+    }
+    const onAssign = (e) => { if (e.target.closest("[data-assign]")) openPicker(pRoot, s); };
+    pRoot.addEventListener("click", onAssign);
+    cRoot.addEventListener("click", onAssign);
+    if (state.pickerOpen) openPicker(pRoot, s);
+  }
+
+  function tokenCss() {
+    const cs = getComputedStyle(document.documentElement);
+    const names = ["--bg", "--surface", "--raised", "--fg", "--muted", "--line", "--line-strong", "--accent", "--accent-2", "--accent-fg", "--accent-soft"];
+    return ":root{" + names.map((n) => `${n}:${cs.getPropertyValue(n).trim()};`).join("") + `color-scheme:${cs.colorScheme || "light"}}`;
+  }
+
+  // Builds one srcdoc page. Each level forwards carrier messages to its parent.
+  function frameDoc(level, total, ship) {
+    const isInner = level === total;
+    const base = `${tokenCss()}
+      *{box-sizing:border-box} body{margin:0;padding:16px;background:var(--surface);color:var(--fg);font:14px/1.5 "Geist",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+      h2{margin:0 0 2px;font-size:15px;font-weight:600;letter-spacing:-.01em} p{margin:0 0 12px;color:var(--muted);font-size:13px}
+      .tag{display:inline-flex;gap:6px;align-items:center;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+      .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+      iframe{width:100%;border:1px solid var(--line);border-radius:12px;display:block;background:var(--surface)}
+      ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+      li button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 12px;border-radius:12px;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+      li button:hover{border-color:var(--accent);background:var(--accent-soft)}
+      .av{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:600;color:#fff;flex:none}
+      .nm{flex:1;font-weight:500} .r{font-family:"Geist Mono",ui-monospace,monospace;font-size:12.5px;color:var(--muted);background:var(--raised);border-radius:999px;padding:2px 9px}
+      .sk{height:46px;border-radius:12px;background:linear-gradient(90deg,var(--raised) 0%,var(--line) 50%,var(--raised) 100%);background-size:200% 100%;animation:sh 1.2s linear infinite}
+      @keyframes sh{to{background-position:-200% 0}}`;
+    const head = `<meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap"><style>${base}</style>`;
+    const forward = `window.addEventListener("message",function(e){if(e.data&&e.data.type==="ho-carrier"&&window.parent!==window){window.parent.postMessage(e.data,"*")}});`;
+    let body, script = forward;
+    if (isInner) {
+      const list = variant() ? [...CARRIERS].sort((a, b) => a.name.localeCompare(b.name)) : CARRIERS;
+      const items = list.map((c) => `<li><button type="button" data-carrier="${c.name}"${variant() ? "" : ` data-testid="carrier-${c.name.split(" ")[0].toLowerCase()}"`}><span class="av" style="background:${CARRIER_COLOR[c.name]}" aria-hidden="true">${initials(c.name)}</span><span class="nm">${c.name}</span><span class="r">${c.rate} · ${c.days}</span></button></li>`).join("");
+      const skel = `<ul aria-busy="true"><li class="sk"></li><li class="sk"></li><li class="sk"></li><li class="sk"></li></ul>`;
+      body = `<h2>Available carriers</h2><p>Rates for ${ship.teu} TEU, ${ship.route.replace("→", "to")}</p><div id="list">${variant() ? skel : `<ul>${items}</ul>`}</div>`;
+      script += `document.addEventListener("click",function(e){var b=e.target.closest("[data-carrier]");if(b){window.parent.postMessage({type:"ho-carrier",name:b.dataset.carrier},"*")}});`;
+      if (variant()) script += `setTimeout(function(){document.getElementById("list").innerHTML=${jsStr(`<ul>${items}</ul>`)}},2500);`;
+    } else {
+      const heights = total === 3 ? [null, 360, 296] : [null, 300];
+      const childH = heights[level];
+      const title = level === 1 ? `<h2>Carrier Exchange</h2><p>Choose a carrier for ${ship.id}. Rates are held for 24 hours.</p>` : `<div class="tag">Exchange partner frame</div>`;
+      body = `${title}<iframe id="child" title="${level === 1 ? "Carrier exchange" : "Carrier list"}" style="height:${childH}px"></iframe>`;
+      script += `document.getElementById("child").srcdoc=${jsStr(frameDoc(level + 1, total, ship))};`;
+    }
+    return `<!doctype html><html><head>${head}</head><body>${body}<script>${script}<\/script></body></html>`;
+  }
+
+  function openPicker(pRoot, ship) {
+    state.pickerOpen = true;
+    const slot = pRoot.querySelector(".picker-slot");
+    if (slot.firstChild) return;
+    const total = variant() ? 3 : 2;
+    const wrap = document.createElement("div");
+    wrap.className = "picker";
+    const frame = document.createElement("iframe");
+    frame.title = "Carrier picker";
+    frame.id = variant() ? genId(ship.id + "-picker-v2") : "carrier-picker";
+    frame.style.height = (total === 3 ? 480 : 390) + "px";
+    frame.srcdoc = frameDoc(1, total, ship);
+    wrap.append(frame);
+    slot.append(wrap);
+  }
+
+  window.addEventListener("message", (e) => {
+    if (!e.data || e.data.type !== "ho-carrier" || state.view !== "detail") return;
+    openConfirm(e.data.name);
+  });
+
+  function openConfirm(name) {
+    const ship = state.ship;
+    const done = (notify) => {
+      state.assigned[ship] = name;
+      state.pickerOpen = false;
+      renderShell();
+      toast(`${name} assigned to ${ship}${notify ? ". Shipper notified" : ""}`);
+    };
+    if (!variant()) {
+      if (document.querySelector(".portal-overlay")) return;
+      const ov = document.createElement("div");
+      ov.className = "portal-overlay";
+      ov.innerHTML = `<div class="portal-dialog" role="dialog" aria-modal="true" aria-labelledby="cf-title">
+        <h2 id="cf-title">Assign ${esc(name)}?</h2>
+        <div>${ship} will ship with ${esc(name)}. The booking request goes out today.</div>
+        <div class="row"><button class="btn" type="button" id="cf-cancel" data-testid="confirm-cancel">Cancel</button>
+        <button class="btn primary" type="button" id="cf-ok" data-testid="confirm-assign">Confirm assignment</button></div></div>`;
+      document.body.append(ov);
+      ov.querySelector("#cf-cancel").onclick = () => ov.remove();
+      ov.querySelector("#cf-ok").onclick = () => { ov.remove(); done(false); };
+      ov.querySelector("#cf-ok").focus();
+      return;
+    }
+    const panel = document.querySelector("ho-panel");
+    if (!panel || !panel.shadowRoot || panel.shadowRoot.querySelector("dialog, .checking")) return;
+    const pRoot = panel.shadowRoot;
+    const status = document.createElement("p");
+    status.className = "status checking";
+    status.setAttribute("role", "status");
+    status.textContent = `Checking ${name} capacity…`;
+    pRoot.querySelector(".panel").append(status);
+    later(() => {
+      status.remove();
+      const dlg = document.createElement("dialog");
+      dlg.setAttribute("aria-labelledby", "dlg-h");
+      dlg.innerHTML = `<h2 id="dlg-h">Assign ${esc(name)}?</h2><div>${ship} will ship with ${esc(name)}.</div>
+        <div class="bar"><button class="btn" type="button" value="cancel">Cancel</button>
+        <button class="btn" type="button" value="notify">Confirm and notify</button>
+        <button class="btn primary" type="button" value="ok">Confirm</button></div>`;
+      pRoot.append(dlg);
+      dlg.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        dlg.close(); dlg.remove();
+        if (b.value !== "cancel") done(b.value === "notify");
+      });
+      dlg.addEventListener("cancel", () => dlg.remove());
+      dlg.showModal();
+    }, 800);
+  }
+
+  function toast(text) {
+    document.querySelectorAll(".toast").forEach((n) => n.remove());
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status");
+    t.textContent = text;
+    document.body.append(t);
+    later(() => t.remove(), 4000);
+  }
+
+  window.__versionReady.then(boot);
+})();
+</script>
+
+<script type="module">
+  import { resolveVariant } from "../src/lib/variants.ts";
+  resolveVariant("harbor", location.search).then(window.__setVersion);
+</script>
+</body></html>

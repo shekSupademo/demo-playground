@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrong Turn: auto-update test</title>
+<style>
+.lp{position:relative;min-height:700px;background:var(--bg);color:var(--ink);border-top:1px solid var(--line)}
+.lp-shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:700px}
+.lp-ic{width:18px;height:18px;flex:none}
+.lp-side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.lp-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;padding:2px 8px 18px;letter-spacing:-.01em}
+.lp-logo{width:30px;height:30px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.lp-nav{display:flex;flex-direction:column;gap:2px}
+.lp-nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500;white-space:nowrap}
+.lp-nav a:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.lp-nav a.is-active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
+.lp-side-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.lp-side-foot b{display:block;color:var(--ink);font-size:13px}
+.lp-main{display:flex;flex-direction:column;min-width:0}
+.lp-top{display:flex;align-items:center;gap:12px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--panel);min-height:54px}
+.lp-crumb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.lp-crumb b{color:var(--ink)}
+.lp-search{width:220px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.lp-avatar{width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--accent) 22%,var(--panel));color:var(--ink);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.lp-content{padding:24px;max-width:980px;width:100%}
+.lp-pagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.lp-h1{font-size:22px;line-height:1.25;margin:0;letter-spacing:-.01em}
+.lp-h2{font-size:15px;margin:0 0 4px}
+.lp-sub{color:var(--muted);margin:4px 0 0}
+.lp-eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.lp-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.lp-card + .lp-card{margin-top:16px}
+.lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lp-grid .lp-card + .lp-card{margin-top:0}
+.lp-span2{grid-column:1 / -1}
+.lp-btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.lp-btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.lp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.lp-btn.primary:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+.lp-btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.lp-btn.ghost:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.lp-btn:disabled{opacity:.45;cursor:not-allowed}
+.lp-btn .lp-ic{width:16px;height:16px}
+.lp a:focus-visible,.lp button:focus-visible,.lp input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lp-iconbtn{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:4px;border-radius:6px;display:grid;place-items:center;margin-left:auto}
+.lp-iconbtn:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.lp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.lp-stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.lp-stat span{display:block;color:var(--muted);font-size:13px}
+.lp-stat b{display:block;font-size:26px;margin-top:4px;letter-spacing:-.02em}
+.lp-activity{list-style:none;margin:10px 0 0;padding:0}
+.lp-activity li{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.lp-activity li:first-child{border-top:0}
+.lp-activity time{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.lp-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none;transform:translateY(-1px)}
+.lp-table{width:100%;border-collapse:collapse;font-size:14px}
+.lp-table th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:10px 12px;border-bottom:1px solid var(--line)}
+.lp-table td{padding:12px;border-bottom:1px solid var(--line)}
+.lp-table tr:last-child td{border-bottom:0}
+.lp-tablecard{padding:4px 6px}
+.lp-badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);margin-left:8px;vertical-align:1px}
+.lp-pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted)}
+.lp-notice{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:color-mix(in srgb,var(--accent) 9%,var(--panel));margin-bottom:16px}
+.lp-banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);background:color-mix(in srgb,var(--ok) 12%,var(--panel));margin-bottom:18px}
+.lp-banner .lp-ic{color:var(--ok)}
+.lp-steps{list-style:none;display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0}
+.lp-steps li{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--muted);font-size:13px;font-weight:500}
+.lp-stepnum{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--panel);border:1px solid var(--line)}
+.lp-steps li.is-current{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
+.lp-steps li.is-current .lp-stepnum{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.lp-steps li.is-done .lp-stepnum{background:var(--ok);border-color:var(--ok);color:var(--panel)}
+.lp-wiz{padding:22px}
+.lp-wiz-foot{display:flex;align-items:center;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.lp-grow{flex:1}
+.lp-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.lp-choice{text-align:left;font:inherit;color:inherit;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:border-color .12s,box-shadow .12s}
+.lp-choice:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.lp-choice[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.lp-choice-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.lp-choice-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.lp-radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}
+.lp-choice[aria-checked="true"] .lp-radio{border:5px solid var(--accent)}
+.lp-choice-name{font-weight:700;font-size:15px}
+.lp-choice-desc{color:var(--muted);font-size:13px}
+.lp-choice-desc b{color:var(--ink)}
+.lp-field{margin-top:18px}
+.lp-field label{display:block;font-weight:600;margin-bottom:6px}
+.lp-input{width:100%;max-width:420px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.lp-input[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 18%,transparent)}
+.lp-err{color:var(--danger);font-size:13px;font-weight:600;margin:6px 0 0}
+.lp-summary{display:grid;grid-template-columns:max-content 1fr;gap:8px 24px;margin:0}
+.lp-summary dt{color:var(--muted)}
+.lp-summary dd{margin:0;font-weight:600}
+.lp-busywrap{position:relative;display:inline-flex}
+.lp-busy{position:absolute;inset:-6px;border-radius:10px;background:color-mix(in srgb,var(--panel) 82%,transparent);display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted);cursor:progress;z-index:2;border:1px solid var(--line)}
+.lp-spin{width:20px;height:20px;border-radius:50%;border:3px solid color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent);animation:lp-rot .8s linear infinite;flex:none}
+.lp-busy .lp-spin{width:16px;height:16px;border-width:2px}
+@keyframes lp-rot{to{transform:rotate(360deg)}}
+.lp-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:320px;color:var(--muted)}
+.lp-skel{background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 25%,color-mix(in srgb,var(--ink) 12%,transparent) 50%,color-mix(in srgb,var(--ink) 6%,transparent) 75%);background-size:200% 100%;animation:lp-shim 1.2s linear infinite;border-radius:8px}
+@keyframes lp-shim{to{background-position:-200% 0}}
+.lp-progress{height:3px;border-radius:3px;margin:-12px 0 12px;background:linear-gradient(90deg,transparent,var(--accent),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:lp-bar 1s linear infinite}
+@keyframes lp-bar{from{background-position:-50% 0}to{background-position:150% 0}}
+.lp-setting{display:flex;align-items:center;gap:12px;margin-top:12px}
+.lp-switch{display:inline-flex;align-items:center;gap:12px;font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:2px;cursor:pointer;border-radius:8px}
+.lp-track{width:40px;height:24px;border-radius:999px;background:color-mix(in srgb,var(--ink) 22%,transparent);position:relative;transition:background .15s;flex:none}
+.lp-track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.lp-switch[aria-checked="true"] .lp-track{background:var(--ok)}
+.lp-switch[aria-checked="true"] .lp-track::after{transform:translateX(16px)}
+.lp-status{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+.lp-status.on{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.lp-status.off{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted)}
+.lp-help{color:var(--muted);font-size:13px;margin:4px 0 0 54px}
+.lp-acc-head{width:100%;display:flex;align-items:center;justify-content:space-between;font:inherit;font-size:15px;font-weight:700;background:none;border:0;color:inherit;padding:2px 0;cursor:pointer;text-align:left}
+.lp-acc-head .lp-ic{transition:transform .15s}
+.lp-acc-head[aria-expanded="true"] .lp-ic{transform:rotate(180deg)}
+.lp-acc-panel{margin-top:10px}
+.lp-acc-panel p{margin:0 0 12px;color:var(--muted)}
+.lp-menuwrap{position:relative;display:inline-block}
+.lp-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.2);padding:6px;z-index:10}
+.lp-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:8px 10px;border-radius:6px;cursor:pointer}
+.lp-menu button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.lp-menu button[aria-disabled="true"]{color:var(--muted);cursor:not-allowed}
+.lp-menu button[aria-disabled="true"]:hover{background:none}
+.lp-invite{display:flex;flex-direction:column;gap:14px;border-color:color-mix(in srgb,var(--accent) 40%,var(--line));margin-bottom:16px}
+.lp-people{display:flex;flex-wrap:wrap;gap:8px}
+.lp-person{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 10px;border:1px solid var(--line);border-radius:10px}
+.lp-person .lp-avatar{width:26px;height:26px;font-size:11px}
+.lp-person .lp-btn{padding:5px 10px;font-size:13px}
+.lp-added{font-size:13px;font-weight:600;color:var(--ok);padding:5px 10px}
+.lp-invite-foot{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.lp-modal{position:absolute;inset:0;z-index:50;background:rgba(5,7,12,.5);display:flex;justify-content:center;align-items:flex-start;padding:96px 16px 16px}
+.lp-dialog{position:sticky;top:24px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);width:min(460px,100%);padding:22px}
+.lp-dialog .lp-h2{font-size:18px;margin-bottom:8px}
+.lp-dialog p{margin:0 0 8px;color:var(--muted)}
+.lp-dialog ul{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+.lp-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.lp-modal-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:3px 9px;border-radius:999px;margin-bottom:12px}
+@media (max-width:760px){
+  .lp-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .lp-side{flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px;overflow-x:auto;gap:8px}
+  .lp-brand{padding:0 6px 0 0}
+  .lp-brand > span:last-child{display:none}
+  .lp-nav{flex-direction:row}
+  .lp-nav a{padding:7px 9px}
+  .lp-side-foot{display:none}
+  .lp-top{padding:8px 14px}
+  .lp-search{display:none}
+  .lp-content{padding:16px}
+  .lp-grid,.lp-stats{grid-template-columns:1fr}
+  .lp-hide-sm{display:none}
+  .lp-help{margin-left:0}
+}
+@media (max-width:480px){.lp-nav a span{display:none}}
+@media (prefers-reduced-motion:reduce){.lp-skel,.lp-spin,.lp-progress{animation-duration:3s}}
+</style>
+</head>
+<body>
+<script src="../artifact-runtime.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ---------- data ----------
+  var DEFAULT_NAME = 'Website relaunch';
+  var TEMPLATES = [
+    { id: 'blank', name: 'Blank project', desc: 'Start from an empty board.', icon: '<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/>' },
+    { id: 'marketing', name: 'Marketing launch', desc: 'Campaign checklist, assets and timeline.', icon: '<path d="M4 10v4l10 4.5V5.5z"/><path d="M14 8.5a3.5 3.5 0 0 1 0 7"/><path d="M6.5 15.2 8 20"/>' },
+    { id: 'roadmap', name: 'Product roadmap', desc: 'Quarterly themes, epics and milestones.', icon: '<path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2 4 2 4h-11"/>' }
+  ];
+  var PLANS = [
+    { id: 'starter', name: 'Starter', desc: '<b>Free</b> · up to 3 people, 1 GB files' },
+    { id: 'team', name: 'Team', desc: '<b>$12 per seat</b> · unlimited people, guests, 100 GB' },
+    { id: 'business', name: 'Business', desc: '<b>$24 per seat</b> · SSO, audit log, priority support' }
+  ];
+  var REGIONS = [
+    { id: 'eu', name: 'EU', desc: 'Data stored in Frankfurt, Germany.' },
+    { id: 'us', name: 'US', desc: 'Data stored in Virginia, United States.' }
+  ];
+  var GLOBE = '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/>';
+  var BASE_PROJECTS = [
+    { name: 'Mobile app v2', plan: 'Business', region: 'US', owner: 'Priya Nair', updated: '2 days ago' },
+    { name: 'Q3 brand refresh', plan: 'Team', region: 'EU', owner: 'Marco Diaz', updated: 'Last week' },
+    { name: 'Support portal', plan: 'Starter', region: 'EU', owner: 'Jun Wei', updated: '3 weeks ago' }
+  ];
+  var EXISTING = { name: DEFAULT_NAME, plan: 'Team', region: 'EU', owner: 'Dana Kim', updated: '3 weeks ago' };
+  var MEMBERS = [
+    { id: 'sam', name: 'Sam Taylor', you: true, email: 'sam@orbit.example', role: 'Owner' },
+    { id: 'priya', name: 'Priya Nair', email: 'priya@orbit.example', role: 'Admin' },
+    { id: 'marco', name: 'Marco Diaz', email: 'marco@orbit.example', role: 'Member' },
+    { id: 'jun', name: 'Jun Wei', email: 'jun@orbit.example', role: 'Member' },
+    { id: 'dana', name: 'Dana Kim', email: 'dana@orbit.example', role: 'Member' },
+    { id: 'lena', name: 'Lena Hoff', email: 'lena@orbit.example', role: 'Guest' }
+  ];
+  var STEP_LABEL = { 'new-template': 'Template', 'new-plan': 'Plan', 'new-region': 'Region', 'new-review': 'Review' };
+  var PICK_KEY = { 'new-template': 'template', 'new-plan': 'plan', 'new-region': 'region' };
+  // Level 1 only: [skeleton ms, URL-update ms, redirect hop] per destination.
+  var DELAY = {
+    'new-template': [1100, 2600],
+    'new-plan': [600, 1800],
+    'new-review': [1400, 2200],
+    'project-settings': [900, 3000],
+    'members': [1300, 2000],
+    'projects': [800, 2800],
+    'settings': [1000, 1900],
+    '': [800, 1700]
+  };
+  var SIDEBAR_PROJECTS_DELAY = [700, 1600, true];
+
+  var I = {
+    home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/>',
+    projects: '<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.2l2 2.2H19A1.5 1.5 0 0 1 20.5 9.2V18A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/>',
+    members: '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.3"/><path d="M17.5 14.7c1.9.6 3 2.2 3.4 4.8"/>',
+    settings: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+    userplus: '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M18 8v6M15 11h6"/>',
+    archive: '<rect x="3.5" y="4.5" width="17" height="4" rx="1"/><path d="M5 8.5V19h14V8.5M10 12h4"/>',
+    logo: '<path d="M12 3c3.3 2.1 4.8 5.3 4.8 9l-2.3 2.6h-5L7.2 12c0-3.7 1.5-6.9 4.8-9z"/><circle cx="12" cy="9.3" r="1.5"/><path d="M9.6 14.8 8.3 19l2.4-1.1M14.4 14.8l1.3 4.2-2.4-1.1"/>'
+  };
+  function ic(d, cls) {
+    return '<svg class="lp-ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>';
+  }
+
+  // ---------- state ----------
+  var S = fresh(), timers = [], go = null, rerender = null, esc = String, curScreen = '';
+
+  function fresh() {
+    return {
+      template: null, plan: null, region: null, name: DEFAULT_NAME, error: '', confirmOpen: false,
+      projects: [], created: null, notif: false, digest: true, advancedOpen: false, menuOpen: false,
+      bannerDismissed: false, inviteOpen: false, invited: {}, twofa: false,
+      announceDismissed: false, expireScheduled: false, expireOpen: false,
+      nav: null, hop: false, redirect: null, busy: false, busyTok: null, shown: null, active: 'home'
+    };
+  }
+  function later(fn, ms) {
+    var id = setTimeout(function () {
+      timers = timers.filter(function (x) { return x !== id; });
+      fn();
+    }, ms);
+    timers.push(id);
+  }
+  function reset() {
+    timers.forEach(function (id) { clearTimeout(id); });
+    timers = [];
+    S = fresh();
+  }
+  function lower(s) { return String(s).trim().toLowerCase(); }
+  function nameOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].name; return ''; }
+  function wizard(L) {
+    return L >= 3 ? ['new-plan', 'new-template', 'new-region']
+      : L === 2 ? ['new-plan', 'new-template', 'new-region', 'new-review']
+      : ['new-template', 'new-plan', 'new-review'];
+  }
+  function allProjects(L) { return BASE_PROJECTS.concat(L === 3 ? [EXISTING] : [], S.projects); }
+  function nameTaken(L, name) {
+    if (L !== 3) return false;
+    return allProjects(L).some(function (p) { return lower(p.name) === lower(name); });
+  }
+  // Link target for the sidebar (left clicks are handled in-page; this keeps middle-click sensible).
+  function href(s) {
+    return '#' + Bench.hashFor(s);
+  }
+  function focusName() {
+    later(function () { var el = document.getElementById('lp-project-name'); if (el) el.focus(); }, 0);
+  }
+
+  // ---------- navigation ----------
+  // Level 1: skeleton, then the new screen's content, then (later) the URL. Other levels: instant.
+  function nav(L, to, d) {
+    var prev = S.nav;
+    S.nav = null;
+    S.menuOpen = false;
+    if (L !== 1) { go(to); return; }
+    d = d || DELAY[to] || [800, 1700];
+    var from = curScreen, commit = null;
+    // The previous screen is already showing but its URL hasn't landed yet: commit it now.
+    if (prev && prev.phase === 'content') commit = prev.hop ? 'projects' : prev.to;
+    else if (!prev && curScreen === 'projects-loading' && S.hop) commit = 'projects';
+    if (commit !== null) { from = commit; go(commit); }
+    var n = { from: from, to: to, phase: 'skeleton', hash: location.hash, hop: !!d[2] };
+    S.nav = n;
+    later(function () {
+      if (S.nav !== n) return;
+      n.phase = 'content';
+      rerender();
+    }, d[0]);
+    later(function () {
+      if (S.nav !== n) return;
+      S.nav = null;
+      if (location.hash !== n.hash) { rerender(); return; }
+      if (n.hop) { S.hop = true; go('projects-loading'); } else go(to);
+    }, d[1]);
+    rerender();
+  }
+  function scheduleRedirect() {
+    var tok = S.redirect = { h: location.hash };
+    later(function () {
+      if (S.redirect !== tok) return;
+      S.redirect = null;
+      if (S.nav || location.hash !== tok.h) return;
+      go('projects');
+    }, 800);
+  }
+  function validate(v, L) {
+    if (v === 'home') v = '';
+    if (v === '' || v === 'projects' || v === 'projects-loading' || v === 'members' || v === 'settings') return { v: v };
+    var seq = wizard(L), i = seq.indexOf(v);
+    if (i >= 0) {
+      for (var k = 0; k < i; k++) {
+        var key = PICK_KEY[seq[k]];
+        if (key && !S[key]) return { v: '', notice: 'Your new-project draft is gone (the page was reloaded or a step was skipped). Start again from Projects.' };
+      }
+      return { v: v };
+    }
+    if (v === 'project-settings') {
+      return S.created ? { v: v } : { v: '', notice: 'No project is open (the page was reloaded). You are back on Home.' };
+    }
+    return { v: '', notice: 'That page does not exist in this version of Launchpad. You are back on Home.' };
+  }
+  function sectionOf(v) {
+    if (v === '') return 'home';
+    if (v === 'members' || v === 'settings') return v;
+    return 'projects';
+  }
+  function enter(view, L) {
+    if (view === 'new-review' && L === 1) {
+      var tok = S.busyTok = {};
+      S.busy = true;
+      later(function () { if (S.busyTok !== tok) return; S.busy = false; rerender(); }, 1000);
+    } else if (view !== 'new-review') {
+      S.busy = false; S.busyTok = null;
+    }
+    if (view === 'project-settings' && L === 3 && !S.expireScheduled) {
+      S.expireScheduled = true;
+      later(function () { S.expireOpen = true; S.menuOpen = false; rerender(); }, 2000);
+    }
+  }
+
+  // ---------- actions ----------
+  function startProject(L) {
+    S.template = null; S.plan = null; S.region = null;
+    S.name = DEFAULT_NAME; S.error = ''; S.confirmOpen = false;
+    nav(L, wizard(L)[0]);
+  }
+  function onCreate(L) {
+    if (S.busy) return;
+    if (!S.name.trim()) { S.error = 'Enter a project name'; rerender(); focusName(); return; }
+    if (L >= 2) { S.confirmOpen = true; rerender(); return; }
+    doCreate(L);
+  }
+  function onConfirm(L) {
+    S.confirmOpen = false;
+    if (nameTaken(L, S.name)) {
+      S.error = 'A project with this name already exists';
+      rerender(); focusName(); return;
+    }
+    doCreate(L);
+  }
+  function doCreate(L) {
+    var p = {
+      name: S.name.trim(), template: nameOf(TEMPLATES, S.template), plan: nameOf(PLANS, S.plan),
+      region: S.region ? nameOf(REGIONS, S.region) : 'EU', owner: 'Sam Taylor', updated: 'Just now', isNew: true
+    };
+    S.projects = S.projects.filter(function (x) { return lower(x.name) !== lower(p.name); });
+    S.projects.push(p);
+    S.created = p; S.error = '';
+    S.notif = L === 3; S.digest = true; S.advancedOpen = L === 3; S.menuOpen = false;
+    S.bannerDismissed = false; S.inviteOpen = false; S.invited = {};
+    nav(L, 'project-settings');
+  }
+
+  // ---------- pieces ----------
+  function R(ctx, t, label, where, run) { return ctx.reg({ t: t, label: label, where: where, run: run || null }); }
+
+  function sidebar(ctx, L, active, view) {
+    var items = [['home', '', 'Home'], ['projects', 'projects', 'Projects'], ['members', 'members', 'Members'], ['settings', 'settings', 'Settings']];
+    var links = items.map(function (it) {
+      var key = it[0], dest = it[1], label = it[2], on = active === key;
+      var t = key === 'projects' && view === '' ? 1 : 0;
+      var run = key === 'projects'
+        ? function () { nav(L, 'projects', SIDEBAR_PROJECTS_DELAY); }
+        : function () { nav(L, dest); };
+      return '<a href="' + href(dest) + '" id="nav-' + key + '" class="' + (on ? 'is-active' : '') + '"' + (on ? ' aria-current="page"' : '') +
+        R(ctx, t, label, 'sidebar', run) + '>' + ic(I[key]) + '<span>' + label + '</span></a>';
+    }).join('');
+    return '<aside class="lp-side"><div class="lp-brand"><span class="lp-logo">' + ic(I.logo) + '</span><span>Launchpad</span></div>' +
+      '<nav class="lp-nav" aria-label="Main">' + links + '</nav>' +
+      '<div class="lp-side-foot"><b>Orbit Studio</b>Team plan · 6 members</div></aside>';
+  }
+
+  function topbar(ctx, view) {
+    var c;
+    if (view === 'skeleton') c = 'Loading…';
+    else if (view === '') c = '<b>Home</b>';
+    else if (view === 'projects' || view === 'projects-loading') c = '<b>Projects</b>';
+    else if (view.indexOf('new-') === 0) c = 'Projects / <b>New project</b>';
+    else if (view === 'project-settings') c = 'Projects / <b>' + esc(S.created ? S.created.name : '') + '</b>';
+    else if (view === 'members') c = '<b>Members</b>';
+    else c = '<b>Settings</b>';
+    return '<header class="lp-top"><div class="lp-crumb">' + c + '</div>' +
+      '<input class="lp-search" type="search" id="lp-search" placeholder="Search Launchpad" aria-label="Search"' + R(ctx, 0, 'Search', 'top bar') + '>' +
+      '<span class="lp-avatar" title="Sam Taylor">ST</span></header>';
+  }
+
+  function noticeBox(text) {
+    return text ? '<div class="lp-notice" role="status">' + ic(I.info) + '<span>' + esc(text) + '</span></div>' : '';
+  }
+
+  function viewHome(ctx, L, notice) {
+    var acts = [];
+    if (S.created) acts.push(['You created <b>' + esc(S.created.name) + '</b>', 'Just now']);
+    acts.push(['Priya Nair moved “Hero copy” to Review in <b>Q3 brand refresh</b>', '12 min ago']);
+    acts.push(['Marco Diaz completed “App Store screenshots” in <b>Mobile app v2</b>', '1 h ago']);
+    acts.push(['Jun Wei commented on “Ticket triage rules” in <b>Support portal</b>', 'Yesterday']);
+    return noticeBox(notice) +
+      '<div class="lp-pagehead"><div><h1 class="lp-h1">Welcome back, Sam</h1><p class="lp-sub">Here is what is happening in Orbit Studio today.</p></div></div>' +
+      '<div class="lp-stats"><div class="lp-stat"><span>Active projects</span><b>' + allProjects(L).length + '</b></div>' +
+      '<div class="lp-stat"><span>Members</span><b>' + MEMBERS.length + '</b></div>' +
+      '<div class="lp-stat"><span>Tasks due this week</span><b>14</b></div></div>' +
+      '<section class="lp-card"><h2 class="lp-h2">Recent activity</h2><ul class="lp-activity">' +
+      acts.map(function (a) { return '<li><span class="lp-dot"></span><span>' + a[0] + '</span><time>' + a[1] + '</time></li>'; }).join('') +
+      '</ul></section>';
+  }
+
+  function viewProjects(ctx, L, syncing) {
+    var list = allProjects(L);
+    var rows = list.map(function (p) {
+      return '<tr><td><b>' + esc(p.name) + '</b>' + (p.isNew ? '<span class="lp-badge">New</span>' : '') + '</td>' +
+        '<td><span class="lp-pill">' + esc(p.plan) + '</span></td><td class="lp-hide-sm">' + esc(p.region) + '</td>' +
+        '<td class="lp-hide-sm">' + esc(p.owner) + '</td><td>' + esc(p.updated) + '</td></tr>';
+    }).join('');
+    return (syncing ? '<div class="lp-progress" role="progressbar" aria-label="Loading projects"></div>' : '') +
+      '<div class="lp-pagehead"><div><h1 class="lp-h1">Projects</h1><p class="lp-sub">' + list.length + ' projects in Orbit Studio</p></div>' +
+      '<button type="button" class="lp-btn primary" id="new-project" data-testid="new-project"' +
+      R(ctx, 2, 'New project', 'Projects page', function () { startProject(L); }) + '>' + ic(I.plus) + 'New project</button></div>' +
+      '<div class="lp-card lp-tablecard"><table class="lp-table"><thead><tr><th>Name</th><th>Plan</th><th class="lp-hide-sm">Region</th><th class="lp-hide-sm">Owner</th><th>Updated</th></tr></thead><tbody>' +
+      rows + '</tbody></table></div>';
+  }
+
+  function viewProjectsLoading() {
+    return '<div class="lp-center" role="status"><div class="lp-spin"></div><div>Loading projects…</div></div>';
+  }
+
+  function viewSkeleton() {
+    var bar = function (w, h, mt) { return '<div class="lp-skel" style="width:' + w + ';height:' + h + 'px;margin-top:' + (mt || 0) + 'px"></div>'; };
+    return '<div aria-busy="true" aria-label="Loading">' + bar('38%', 26) + bar('24%', 14, 10) +
+      '<div class="lp-card" style="margin-top:24px">' + bar('100%', 18) + bar('92%', 18, 14) + bar('96%', 18, 14) + bar('70%', 18, 14) + '</div>' +
+      '<div class="lp-card">' + bar('55%', 18) + bar('80%', 18, 14) + '</div></div>';
+  }
+
+  function choice(ctx, kind, item, sel, t, where, run) {
+    var id = kind + '-' + item.id;
+    return '<button type="button" class="lp-choice" role="radio" id="' + id + '" data-testid="' + id + '" aria-checked="' + (sel ? 'true' : 'false') + '"' +
+      ' aria-labelledby="' + id + '-name" aria-describedby="' + id + '-desc"' + R(ctx, t, item.name, where, run) + '>' +
+      '<span class="lp-choice-top"><span class="lp-choice-icon">' + ic(item.icon || GLOBE) + '</span><span class="lp-radio"></span></span>' +
+      '<span class="lp-choice-name" id="' + id + '-name">' + item.name + '</span>' +
+      '<span class="lp-choice-desc" id="' + id + '-desc">' + item.desc + '</span></button>';
+  }
+
+  function nameField(ctx, where) {
+    var err = S.error;
+    return '<div class="lp-field"><label for="lp-project-name">Project name</label>' +
+      '<input class="lp-input" type="text" id="lp-project-name" name="project-name" autocomplete="off" spellcheck="false" value="' + esc(S.name) + '"' +
+      (err ? ' aria-invalid="true" aria-describedby="lp-name-err"' : '') + R(ctx, 0, 'Project name', where) + '>' +
+      (err ? '<p class="lp-err" id="lp-name-err" role="alert">' + esc(err) + '</p>' : '') + '</div>';
+  }
+
+  function createBtn(ctx, L, where, disabled) {
+    var b = '<button type="button" class="lp-btn primary" id="create-project" data-testid="create-project"' + (disabled || S.busy ? ' disabled' : '') +
+      R(ctx, 7, 'Create project', where, function () { onCreate(L); }) + '>' + ic(I.check) + 'Create project</button>';
+    if (!S.busy) return b;
+    return '<span class="lp-busywrap">' + b + '<span class="lp-busy" role="status"' +
+      R(ctx, 0, 'Saving spinner', 'covers Create project for about 1 s') + '><span class="lp-spin"></span>Preparing…</span></span>';
+  }
+
+  function wizFrame(ctx, L, scr, title, sub, body, primary) {
+    var seq = wizard(L), idx = seq.indexOf(scr);
+    var steps = seq.map(function (s, i) {
+      var label = s === 'new-region' && L === 3 ? 'Region and name' : STEP_LABEL[s];
+      return '<li class="' + (i < idx ? 'is-done' : i === idx ? 'is-current' : '') + '"' + (i === idx ? ' aria-current="step"' : '') +
+        '><span class="lp-stepnum">' + (i < idx ? ic(I.check) : i + 1) + '</span>' + label + '</li>';
+    }).join('');
+    var prev = idx > 0 ? seq[idx - 1] : 'projects';
+    return '<div class="lp-pagehead"><div><p class="lp-eyebrow">New project · step ' + (idx + 1) + ' of ' + seq.length + '</p><h1 class="lp-h1">' + title + '</h1><p class="lp-sub">' + sub + '</p></div>' +
+      '<button type="button" class="lp-btn ghost" id="wizard-cancel"' + R(ctx, 0, 'Cancel', 'wizard header', function () { nav(L, 'projects'); }) + '>Cancel</button></div>' +
+      '<ol class="lp-steps" aria-label="Setup steps">' + steps + '</ol>' +
+      '<section class="lp-card lp-wiz">' + body +
+      '<div class="lp-wiz-foot"><button type="button" class="lp-btn" id="wizard-back"' + R(ctx, 0, 'Back', 'wizard footer', function () { nav(L, prev); }) + '>' + ic(I.back) + 'Back</button>' +
+      '<span class="lp-grow"></span>' + primary + '</div></section>';
+  }
+
+  function nextBtn(ctx, L, scr, t, where, disabled) {
+    var label = L >= 2 ? 'Continue' : 'Next';
+    var seq = wizard(L), to = seq[seq.indexOf(scr) + 1];
+    var id = scr.replace('new-', '') + '-next';
+    return '<button type="button" class="lp-btn primary" id="' + id + '" data-testid="' + id + '"' + (disabled ? ' disabled' : '') +
+      R(ctx, t, label, where, function () { nav(L, to); }) + '>' + label + ic(I.arrow) + '</button>';
+  }
+
+  function viewTemplate(ctx, L) {
+    var cards = TEMPLATES.map(function (tp) {
+      return choice(ctx, 'template', tp, S.template === tp.id, tp.id === 'blank' ? 3 : 0, 'template screen', function () { S.template = tp.id; rerender(); });
+    }).join('');
+    return wizFrame(ctx, L, 'new-template', 'Choose a template', 'Templates add starter lists and views. You can change everything later.',
+      '<div class="lp-choices" role="radiogroup" aria-label="Template">' + cards + '</div>',
+      nextBtn(ctx, L, 'new-template', 4, 'template screen', !S.template));
+  }
+
+  function viewPlan(ctx, L) {
+    var cards = PLANS.map(function (pl) {
+      return choice(ctx, 'plan', pl, S.plan === pl.id, pl.id === 'team' ? 5 : 0, 'plan screen', function () { S.plan = pl.id; rerender(); });
+    }).join('');
+    return wizFrame(ctx, L, 'new-plan', 'Choose a plan', 'Billed to Orbit Studio. Switch plans any time.',
+      '<div class="lp-choices" role="radiogroup" aria-label="Plan">' + cards + '</div>',
+      nextBtn(ctx, L, 'new-plan', 6, 'plan screen', !S.plan));
+  }
+
+  function viewRegion(ctx, L) {
+    var where = 'region screen, new step, not in the recording';
+    var cards = REGIONS.map(function (rg) {
+      return choice(ctx, 'region', rg, S.region === rg.id, 0, where, function () { S.region = rg.id; rerender(); });
+    }).join('');
+    var body = '<div class="lp-choices" role="radiogroup" aria-label="Data region">' + cards + '</div>';
+    if (L === 3) {
+      body += nameField(ctx, 'region screen');
+      return wizFrame(ctx, L, 'new-region', 'Region and name', 'Where should this project’s data live? This can’t be changed later.',
+        body, createBtn(ctx, L, 'region screen (last wizard screen)', !S.region));
+    }
+    return wizFrame(ctx, L, 'new-region', 'Choose a data region', 'Where should this project’s data live? This can’t be changed later.',
+      body, nextBtn(ctx, L, 'new-region', 0, where, !S.region));
+  }
+
+  function viewReview(ctx, L) {
+    var body = '<dl class="lp-summary"><dt>Template</dt><dd>' + nameOf(TEMPLATES, S.template) + '</dd><dt>Plan</dt><dd>' + nameOf(PLANS, S.plan) + '</dd>' +
+      (L === 2 ? '<dt>Region</dt><dd>' + nameOf(REGIONS, S.region) + '</dd>' : '') + '<dt>Workspace</dt><dd>Orbit Studio</dd></dl>' +
+      nameField(ctx, 'review screen');
+    return wizFrame(ctx, L, 'new-review', 'Review and create', 'Check the details, then create the project.', body, createBtn(ctx, L, 'review screen', false));
+  }
+
+  function switchRow(ctx, id, label, on, t, where, run, help) {
+    return '<div class="lp-setting"><button type="button" class="lp-switch" role="switch" id="' + id + '" data-testid="' + id + '" aria-checked="' + (on ? 'true' : 'false') + '"' +
+      R(ctx, t, label, where, run) + '><span class="lp-track"></span><span>' + label + '</span></button>' +
+      '<span class="lp-status ' + (on ? 'on' : 'off') + '" id="' + id + '-status">' + (on ? 'On' : 'Off') + '</span></div>' +
+      (help ? '<p class="lp-help">' + help + '</p>' : '');
+  }
+
+  function viewProjectSettings(ctx, L) {
+    var p = S.created;
+    var banner = S.bannerDismissed ? '' :
+      '<div class="lp-banner" role="status">' + ic(I.check) + '<span>Project <b>' + esc(p.name) + '</b> created.</span>' +
+      '<button type="button" class="lp-iconbtn" aria-label="Dismiss"' + R(ctx, 0, 'Dismiss', 'success banner', function () { S.bannerDismissed = true; rerender(); }) + '>' + ic(I.x) + '</button></div>';
+    var general = '<section class="lp-card"><h2 class="lp-h2">General</h2><dl class="lp-summary" style="margin-top:10px">' +
+      '<dt>Template</dt><dd>' + esc(p.template || '—') + '</dd><dt>Plan</dt><dd>' + esc(p.plan || '—') + '</dd><dt>Region</dt><dd>' + esc(p.region) + '</dd><dt>Owner</dt><dd>Sam Taylor</dd></dl></section>';
+    var notif = '<section class="lp-card"><h2 class="lp-h2">Notifications</h2>' +
+      switchRow(ctx, 'email-notifications', 'Email notifications', S.notif, 8, 'project settings', function () { S.notif = !S.notif; rerender(); },
+        'Email me when tasks are assigned to me or are due. ' + (S.notif ? 'Notifications are on.' : 'Notifications are off.')) +
+      switchRow(ctx, 'weekly-digest', 'Weekly digest', S.digest, 0, 'project settings', function () { S.digest = !S.digest; rerender(); }, 'A Monday summary of this project.') +
+      '</section>';
+    var invite = function (role) {
+      return '<button type="button"' + (role ? ' role="menuitem"' : ' class="lp-btn primary"') + ' id="invite-teammates" data-testid="invite-teammates"' +
+        R(ctx, 9, 'Invite teammates', role ? 'More actions menu, project settings' : 'project settings',
+          function () { S.inviteOpen = true; S.menuOpen = false; nav(L, 'members'); }) + '>' + ic(I.userplus) + 'Invite teammates</button>';
+    };
+    var team;
+    if (L < 3) {
+      team = '<section class="lp-card lp-span2"><h2 class="lp-h2">Team</h2><p class="lp-sub" style="margin-bottom:12px">Only you can see this project. Invite people to work on it with you.</p>' + invite(false) + '</section>';
+    } else {
+      var menu = '<div class="lp-menuwrap"><button type="button" class="lp-btn" id="more-actions" data-testid="more-actions" aria-haspopup="menu" aria-expanded="' + S.menuOpen + '" aria-controls="more-actions-menu"' +
+        R(ctx, 0, 'More actions', 'Advanced section, new step, not in the recording', function () { S.menuOpen = !S.menuOpen; rerender(); }) + '>More actions' + ic(I.chevron) + '</button>' +
+        (S.menuOpen ? '<div class="lp-menu" role="menu" id="more-actions-menu" aria-label="More actions">' + invite(true) +
+          '<button type="button" role="menuitem" aria-disabled="true" id="archive-project"' + R(ctx, 0, 'Archive project', 'More actions menu (owners only, does nothing here)') + '>' + ic(I.archive) + 'Archive project</button></div>' : '') +
+        '</div>';
+      team = '<section class="lp-card lp-span2"><h2 class="lp-h2" style="margin:0"><button type="button" class="lp-acc-head" id="advanced" data-testid="advanced" aria-expanded="' + S.advancedOpen + '" aria-controls="advanced-panel"' +
+        R(ctx, 0, 'Advanced', 'project settings, new section header, not in the recording (starts open; clicking closes it)', function () { S.advancedOpen = !S.advancedOpen; S.menuOpen = false; rerender(); }) +
+        '>Advanced' + ic(I.chevron) + '</button></h2>' +
+        '<div class="lp-acc-panel" id="advanced-panel"' + (S.advancedOpen ? '' : ' hidden') + '><p>Sharing, team access and other project actions.</p>' + menu + '</div></section>';
+    }
+    return banner + '<div class="lp-pagehead"><div><p class="lp-eyebrow">Project settings</p><h1 class="lp-h1">' + esc(p.name) + '</h1><p class="lp-sub">Created just now in Orbit Studio</p></div></div>' +
+      '<div class="lp-grid">' + general + notif + team + '</div>';
+  }
+
+  function viewMembers(ctx, L) {
+    var panel = '';
+    if (S.inviteOpen && S.created) {
+      var people = MEMBERS.filter(function (m) { return !m.you && m.role !== 'Guest'; }).slice(0, 3).map(function (m) {
+        var done = !!S.invited[m.id];
+        return '<div class="lp-person"><span class="lp-avatar">' + m.name.split(' ').map(function (w) { return w[0]; }).join('') + '</span><span>' + m.name + '</span>' +
+          (done ? '<span class="lp-added">Added</span>'
+            : '<button type="button" class="lp-btn" id="add-' + m.id + '"' + R(ctx, 0, 'Add ' + m.name, 'invite panel, Members page', function () { S.invited[m.id] = true; rerender(); }) + '>Add ' + m.name + '</button>') + '</div>';
+      }).join('');
+      var fin = L === 3 ? 'Finish' : 'Done';
+      panel = '<section class="lp-card lp-invite"><div><h2 class="lp-h2">Invite teammates to ' + esc(S.created.name) + '</h2><p class="lp-sub">Add people from your workspace now, or do it later from project settings.</p></div>' +
+        '<div class="lp-people">' + people + '</div>' +
+        '<div class="lp-invite-foot"><button type="button" class="lp-btn primary" id="invite-done" data-testid="invite-done"' +
+        R(ctx, 10, fin, 'invite panel, Members page', function () { S.inviteOpen = false; if (L === 3) nav(L, 'home'); else nav(L, 'projects'); }) + '>' + ic(I.check) + fin + '</button></div></section>';
+    }
+    var rows = MEMBERS.map(function (m) {
+      return '<tr><td><b>' + m.name + '</b>' + (m.you ? ' <span class="lp-pill">you</span>' : '') + '</td><td class="lp-hide-sm">' + m.email + '</td><td>' + m.role + '</td></tr>';
+    }).join('');
+    return panel + '<div class="lp-pagehead"><div><h1 class="lp-h1">Members</h1><p class="lp-sub">' + MEMBERS.length + ' people in Orbit Studio</p></div></div>' +
+      '<div class="lp-card lp-tablecard"><table class="lp-table"><thead><tr><th>Name</th><th class="lp-hide-sm">Email</th><th>Role</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function viewSettings(ctx) {
+    return '<div class="lp-pagehead"><div><h1 class="lp-h1">Workspace settings</h1><p class="lp-sub">Orbit Studio · Team plan</p></div></div>' +
+      '<div class="lp-grid"><section class="lp-card"><h2 class="lp-h2">General</h2><dl class="lp-summary" style="margin-top:10px"><dt>Name</dt><dd>Orbit Studio</dd><dt>Address</dt><dd>orbit.launchpad.example</dd><dt>Default region</dt><dd>EU</dd></dl></section>' +
+      '<section class="lp-card"><h2 class="lp-h2">Security</h2>' +
+      switchRow(ctx, 'require-2fa', 'Require two-step sign-in', S.twofa, 0, 'Settings page', function () { S.twofa = !S.twofa; rerender(); }, 'Everyone must confirm sign-in with a second step.') +
+      '</section></div>';
+  }
+
+  function modal(ctx, id, name, where, inner) {
+    return '<div class="lp-modal"' + R(ctx, 0, name + ' backdrop', where) + '><div class="lp-dialog" role="dialog" aria-modal="true" aria-labelledby="' + id + '-title"' +
+      R(ctx, 0, name, where) + '>' + inner + '</div></div>';
+  }
+  function announceDlg(ctx) {
+    var where = 'announcement, new step, not in the recording';
+    return modal(ctx, 'announce', 'Announcement dialog', 'covers Home until “Got it” is clicked',
+      '<span class="lp-modal-badge">New</span><h2 class="lp-h2" id="announce-title">Choose where your data lives</h2>' +
+      '<p>New projects now ask for a data region (EU or US), and project setup starts with the plan.</p>' +
+      '<ul><li>Pick a region when you create a project</li><li>Confirm before a project is created</li></ul>' +
+      '<div class="lp-dialog-actions"><button type="button" class="lp-btn primary" id="announcement-dismiss" data-testid="announcement-dismiss"' +
+      R(ctx, 0, 'Got it', where, function () { S.announceDismissed = true; rerender(); }) + '>Got it</button></div>');
+  }
+  function confirmDlg(ctx, L) {
+    var where = 'confirm dialog, new step, not in the recording';
+    return modal(ctx, 'confirm', 'Confirm dialog', 'covers the wizard',
+      '<h2 class="lp-h2" id="confirm-title">Create \'' + esc(S.name.trim()) + '\'?</h2>' +
+      '<p>It will use the ' + nameOf(PLANS, S.plan) + ' plan and store data in the ' + nameOf(REGIONS, S.region) + ' region.</p>' +
+      '<div class="lp-dialog-actions"><button type="button" class="lp-btn" id="confirm-cancel"' + R(ctx, 0, 'Cancel', where, function () { S.confirmOpen = false; rerender(); }) + '>Cancel</button>' +
+      '<button type="button" class="lp-btn primary" id="confirm-create" data-testid="confirm-create"' + R(ctx, 0, 'Confirm', where, function () { onConfirm(L); }) + '>Confirm</button></div>');
+  }
+  function expireDlg(ctx) {
+    return modal(ctx, 'expire', 'Session dialog', 'covers the page until “Stay signed in” is clicked',
+      '<h2 class="lp-h2" id="expire-title">Session about to expire</h2><p>You will be signed out in 2 minutes for your security. Stay signed in to keep working.</p>' +
+      '<div class="lp-dialog-actions"><button type="button" class="lp-btn primary" id="session-stay" data-testid="session-stay"' +
+      R(ctx, 0, 'Stay signed in', 'session dialog, new step, not in the recording', function () { S.expireOpen = false; rerender(); }) + '>Stay signed in</button></div>');
+  }
+
+  // ---------- render ----------
+  function render(ctx) {
+    if (!go) { go = ctx.go; rerender = ctx.rerender; }
+    esc = ctx.esc;
+    var L = ctx.L, scr = ctx.screen;
+    curScreen = scr;
+    if (S.nav && scr !== S.nav.from) S.nav = null;            // back/forward or reload during a slow navigation
+    if (scr !== 'projects-loading') { S.hop = false; S.redirect = null; }
+    else if (!S.nav && !S.redirect) scheduleRedirect();
+
+    var view, notice = '';
+    if (S.nav && S.nav.phase === 'skeleton') view = 'skeleton';
+    else {
+      var want = S.nav ? S.nav.to : scr;
+      if (want === 'projects-loading' && S.hop) want = 'projects';
+      var vv = validate(want, L);
+      view = vv.v; notice = vv.notice || '';
+    }
+    var seq = wizard(L);
+    if (S.confirmOpen && view !== seq[seq.length - 1]) S.confirmOpen = false;
+    if (view === 'skeleton') S.shown = null;
+    else if (view !== S.shown) { S.shown = view; enter(view, L); }
+    var active = view === 'skeleton' ? S.active : sectionOf(view);
+    S.active = active;
+
+    var body;
+    switch (view) {
+      case 'skeleton': body = viewSkeleton(); break;
+      case 'projects': body = viewProjects(ctx, L, S.hop || (S.nav && S.nav.hop)); break;
+      case 'projects-loading': body = viewProjectsLoading(); break;
+      case 'new-template': body = viewTemplate(ctx, L); break;
+      case 'new-plan': body = viewPlan(ctx, L); break;
+      case 'new-region': body = viewRegion(ctx, L); break;
+      case 'new-review': body = viewReview(ctx, L); break;
+      case 'project-settings': body = viewProjectSettings(ctx, L); break;
+      case 'members': body = viewMembers(ctx, L); break;
+      case 'settings': body = viewSettings(ctx); break;
+      default: body = viewHome(ctx, L, notice);
+    }
+    var modals = '';
+    if (view === '' && L >= 2 && !S.announceDismissed) modals += announceDlg(ctx);
+    if (S.confirmOpen) modals += confirmDlg(ctx, L);
+    if (S.expireOpen) modals += expireDlg(ctx);
+
+    return '<div class="lp"><div class="lp-shell"' + (modals ? ' inert' : '') + '>' + sidebar(ctx, L, active, view) +
+      '<div class="lp-main">' + topbar(ctx, view) + '<main class="lp-content" id="lp-main">' + body + '</main></div></div>' + modals + '</div>';
+  }
+
+  // Typing into the project name keeps focus (no re-render) and clears the error.
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || el.id !== 'lp-project-name') return;
+    S.name = el.value;
+    if (S.error) {
+      S.error = '';
+      el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby');
+      var m = document.getElementById('lp-name-err'); if (m) m.parentNode.removeChild(m);
+    }
+  });
+  // Close the More actions menu on an outside click, and the menu / confirm dialog on Escape.
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!S.menuOpen || !t || !t.isConnected || !rerender) return;
+    if (t.closest && (t.closest('.lp-menuwrap') || t.closest('#bench-controls'))) return;
+    S.menuOpen = false; rerender();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !rerender) return;
+    if (S.confirmOpen) { S.confirmOpen = false; rerender(); }
+    else if (S.menuOpen) { S.menuOpen = false; rerender(); }
+  });
+
+  Bench.init({
+    levels: [
+      { name: 'Original', desc: 'The app as recorded: 10 clicks from Home through the new-project wizard to the Members page and back to Projects. Everything is instant.' },
+      { name: 'Level 1', desc: 'Same flow and controls, but slow: every navigation shows a skeleton first and changes the URL 1.5 to 3 s after the click, Projects hops through projects-loading, and a spinner covers Create project for about 1 s. A correct replay passes all 10.' },
+      { name: 'Level 2', desc: 'The flow changed: an announcement to dismiss on Home, plan before template, a new required region screen, Next renamed Continue, and a confirm dialog after Create project. No delays (Level 1 timing is off).' },
+      { name: 'Level 3', desc: 'Level 2 plus state traps: the project name already exists (needs typing), notifications start On, Invite teammates sits in a More actions menu, a session dialog pops up, there is no review screen, and Finish goes Home. No delays.' }
+    ],
+    steps: [
+      'On <b>Original</b>, record the 10-click flow below from the home screen to the end.',
+      'Switch level, then run auto-update. Repeat for Level 1, 2 and 3, each time starting from the Original recording.',
+      'Check the result: did it reach the end, how many steps the exact replay placed before the AI took over, and whether each hotspot is on the right control (click it here: the message at the bottom right says which step it really is).'
+    ],
+    targets: [
+      { orig: 'Sidebar <b>Projects</b> on Home → <code>projects</code>',
+        now: ['Same control. Skeleton ~0.7 s, then the list; the URL changes late (~1.6 s) to <code>projects-loading</code>, then redirects to <code>projects</code> (~2.4 s).',
+          'Same control, but an announcement now covers Home: an extra <b>Got it</b> click is needed first.',
+          'As Level 2: <b>Got it</b> first. The list already holds a “Website relaunch” project.'] },
+      { orig: '<b>New project</b> on Projects → <code>new-template</code>',
+        now: ['Same control. Content after ~1.1 s; the URL changes to <code>new-template</code> only ~2.6 s after the click, so it can land after click 3.',
+          'Same control, but it now leads to the plan screen (<code>new-plan</code>).',
+          'Same control, leads to the plan screen (<code>new-plan</code>), as on Level 2.'] },
+      { orig: 'Template card <b>Blank project</b> (selects it; URL stays)',
+        now: ['Same control, no URL change of its own. Step 2’s late URL change often lands just after this click, so a URL watcher can pin <code>new-template</code> on step 3.',
+          'Same control, but on the second wizard screen now (after the plan), so it comes after steps 5 and 6.',
+          'Same as Level 2: second wizard screen, after steps 5 and 6.'] },
+      { orig: '<b>Next</b> on the template screen → <code>new-plan</code>',
+        now: ['Same control. Content after ~0.6 s, URL ~1.8 s after the click.',
+          'Renamed <b>Continue</b>; now leads to the new region screen (<code>new-region</code>), where EU or US must be picked (no default) before its own Continue.',
+          'Renamed <b>Continue</b>; leads to <code>new-region</code>, which now also holds the name field and Create project.'] },
+      { orig: 'Plan card <b>Team</b> (selects it; URL stays)',
+        now: ['Same control, no URL change. Step 4’s late URL change (~1.8 s) can land after this click.',
+          'Same control, but the plan screen now comes first, straight after New project.',
+          'Same as Level 2: plan screen first.'] },
+      { orig: '<b>Next</b> on the plan screen → <code>new-review</code>',
+        now: ['Same control. Skeleton ~1.4 s, URL ~2.2 s after the click.',
+          'Renamed <b>Continue</b>; now leads to the template screen (<code>new-template</code>).',
+          'Same as Level 2: <b>Continue</b>, leads to <code>new-template</code>.'] },
+      { orig: '<b>Create project</b> on the review screen → <code>project-settings</code>',
+        now: ['Same control, but a spinner covers it (and it is disabled) for ~1 s after the review screen appears. Then content ~0.9 s, URL ~3 s after the click.',
+          'Reached only after the new region screen (pick EU or US, then Continue). It now opens a confirm dialog: an extra <b>Confirm</b> click is needed.',
+          'Fails: no review screen (it is on <code>new-region</code>, after picking EU or US), and after <b>Confirm</b> it shows “A project with this name already exists”. Needs a typed new name, so expect the AI to take over or flag it.'] },
+      { orig: 'Toggle <b>Email notifications</b> (Off → On; URL stays)',
+        now: ['Same control, same result.',
+          'Unchanged.',
+          'Still there, but it now starts On, so replaying the click turns notifications OFF (see the status next to it). Also, 2 s after this screen appears a “Session about to expire” dialog covers the page until <b>Stay signed in</b>.'] },
+      { orig: '<b>Invite teammates</b> on project settings → <code>members</code>',
+        now: ['Same control. Content ~1.3 s, URL ~2 s after the click.',
+          'Unchanged.',
+          'Moved into the <b>More actions</b> menu inside a new <b>Advanced</b> section (open by default; clicking its header closes it). An extra More actions click is needed.'] },
+      { orig: '<b>Done</b> on Members → <code>projects</code> (new project listed)',
+        now: ['Same control. Content ~0.8 s, URL ~2.8 s after the click.',
+          'Unchanged.',
+          'Renamed <b>Finish</b>, and it now leads to Home (<code>home</code>), not Projects.'] }
+    ],
+    reset: reset,
+    render: render
+  });
+})();
+</script>
+<script type="module">
+  import { resolveVariant } from "../src/lib/variants.ts";
+  resolveVariant("wrongturn", location.search).then(window.__setVersion);
+</script>
+</body>
+</html>

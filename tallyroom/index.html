@@ -1,0 +1,536 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tallyroom test app</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: harness strip, a clean top bar with segmented tabs, one centered work column; detail ends in a frosted sticky action bar. */
+:root {
+  --bg: #f4f5f8; --surface: #ffffff; --raised: #f1f2f6; --fg: #0f1218; --muted: #636a79;
+  --line: #e6e8ee; --line-strong: #d4d8e0;
+  --ink: #0f1218; --ink-fg: #ffffff; --hi: #c8f05c; --hi-fg: #18210a; --hi-soft: #f0fad6; --logo-fg: #c8f05c;
+  --warn: #b45309; --warn-soft: #fdf0dc; --ok: #15803d; --ok-soft: #e3f5e8;
+  --harness: #0a0c10; --harness-fg: #dfe3ea;
+  --shadow: 0 1px 2px rgb(15 18 24 / .04), 0 6px 20px rgb(15 18 24 / .05);
+  --shadow-lg: 0 30px 70px -12px rgb(15 18 24 / .28);
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0a0c10; --surface: #12151b; --raised: #191d25; --fg: #eceef3; --muted: #8e95a4;
+  --line: #222732; --line-strong: #2f3542;
+  --ink: #d4f56a; --ink-fg: #141b06; --hi: #d4f56a; --hi-fg: #141b06; --hi-soft: #232c12; --logo-fg: #141b06;
+  --warn: #f5a524; --warn-soft: #33240b; --ok: #4ade80; --ok-soft: #0f2a1a;
+  --harness: #000000; --harness-fg: #cfd4dd;
+  --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 6px 20px rgb(0 0 0 / .3);
+  --shadow-lg: 0 30px 70px -12px rgb(0 0 0 / .65);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0a0c10; --surface: #12151b; --raised: #191d25; --fg: #eceef3; --muted: #8e95a4;
+  --line: #222732; --line-strong: #2f3542;
+  --ink: #d4f56a; --ink-fg: #141b06; --hi: #d4f56a; --hi-fg: #141b06; --hi-soft: #232c12; --logo-fg: #141b06;
+  --warn: #f5a524; --warn-soft: #33240b; --ok: #4ade80; --ok-soft: #0f2a1a;
+  --harness: #000000; --harness-fg: #cfd4dd;
+  --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 6px 20px rgb(0 0 0 / .3);
+  --shadow-lg: 0 30px 70px -12px rgb(0 0 0 / .65);
+  color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased }
+button, input { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+
+.harness { background: var(--harness); color: var(--harness-fg); padding-block: 8px; font-size: 13px }
+.h-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
+.h-row strong { font-weight: 700; display: inline-flex; align-items: center; gap: 8px }
+.h-row strong::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 3px rgb(245 158 11 / .25) }
+.h-row .h-sub { opacity: .6 }
+.h-switch { margin-left: auto; display: flex; gap: 2px; padding: 3px; background: rgb(255 255 255 / .08); border-radius: 999px }
+.h-switch a { color: inherit; text-decoration: none; padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; opacity: .7 }
+.h-switch a[aria-current="true"] { background: var(--harness-fg); color: var(--harness); opacity: 1 }
+.harness details { margin-top: 6px }
+.harness summary { cursor: pointer; opacity: .75 }
+.notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-block: 10px 6px; max-width: 1000px }
+.notes ol { margin: 0; padding-left: 20px; display: grid; gap: 2px }
+.notes-table { overflow-x: auto }
+.notes table { border-collapse: collapse; width: 100%; min-width: 560px }
+.notes th, .notes td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid rgb(255 255 255 / .1) }
+.notes th { font-weight: 500; opacity: .7 }
+.notes code { font-family: var(--mono); font-size: 12px }
+
+#app { position: relative }
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); padding-block: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px }
+.logo { font-weight: 800; letter-spacing: -0.03em; font-size: 18px; display: inline-flex; align-items: center; gap: 10px }
+.logo::before { content: "T"; width: 30px; height: 30px; border-radius: 9px; background: var(--ink); color: var(--logo-fg); display: grid; place-items: center; font-size: 16px; font-weight: 800 }
+[role="tablist"] { display: flex; gap: 2px; padding: 3px; background: var(--raised); border-radius: 12px; flex-wrap: wrap }
+[role="tab"] { border: 0; background: none; padding: 6px 14px; border-radius: 9px; cursor: pointer; color: var(--muted); font-weight: 600; transition: background .15s, color .15s }
+[role="tab"]:hover { color: var(--fg) }
+[role="tab"][aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(15 18 24 / .08), 0 0 0 1px var(--line) }
+.me { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted) }
+.me b { color: var(--fg); font-weight: 600; display: block; line-height: 1.2 }
+.av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: #fff; flex: none; font-style: normal }
+.work { padding-block: 28px 140px; max-width: 980px; margin-inline: auto; display: grid; gap: 18px; animation: rise .25s ease-out }
+h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; text-wrap: balance }
+h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em }
+.lede { margin: 0; color: var(--muted) }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px }
+.head > div { display: grid; gap: 4px }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 14px; min-width: 0; box-shadow: var(--shadow) }
+.sk { border-radius: 12px; background: linear-gradient(90deg, var(--raised) 0%, var(--line) 50%, var(--raised) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite }
+@keyframes shimmer { to { background-position: -200% 0 } }
+.sk-line { height: 16px } .sk-block { height: 96px }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px }
+.tile { gap: 6px }
+.tile .n { font-family: var(--mono); font-size: 28px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.15 }
+.tile .l { color: var(--muted); font-size: 13px; font-weight: 600 }
+.tile.hero { background: var(--ink); color: var(--ink-fg); border-color: transparent }
+.tile.hero .l { color: inherit; opacity: .7 }
+.meter { height: 6px; border-radius: 6px; background: var(--raised); overflow: hidden }
+.tile.hero .meter { background: rgb(255 255 255 / .15) }
+.meter i { display: block; height: 100%; background: var(--hi); border-radius: 6px }
+.flag { display: flex; gap: 14px; align-items: center }
+.flag .ic { width: 38px; height: 38px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); display: grid; place-items: center; font-weight: 800; flex: none }
+.flag p { margin: 0; color: var(--muted) }
+
+.search { display: flex; gap: 8px; flex-wrap: wrap }
+.field { flex: 1 1 260px; min-width: 0; position: relative; display: block }
+.field svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none }
+.field input { width: 100%; height: 46px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 14px; padding: 0 14px 0 42px; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s }
+.field input:focus { outline: none; border-color: var(--fg); box-shadow: 0 0 0 4px var(--hi-soft) }
+.btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 12px; padding: 10px 16px; cursor: pointer; font-weight: 700; transition: background .15s, transform .05s, filter .15s }
+.btn:hover { background: var(--raised) }
+.btn:active { transform: translateY(1px) }
+.btn.primary { background: var(--ink); color: var(--ink-fg); border-color: transparent; box-shadow: 0 8px 20px -8px rgb(15 18 24 / .5) }
+.btn.primary:hover { filter: brightness(1.12) }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none }
+.btn.quiet { border-color: transparent; background: none; color: var(--muted); padding-inline: 8px }
+.btn.quiet:hover { color: var(--fg); background: var(--raised) }
+.status { color: var(--muted); font-size: 13px; min-height: 1.4em; font-weight: 500 }
+
+.vlist { height: 480px; overflow-y: auto; position: relative; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow) }
+.vlist .spacer { position: relative }
+.row { position: absolute; left: 0; right: 0; height: 60px; display: grid; grid-template-columns: 92px minmax(0, 1fr) 150px 110px; gap: 14px; align-items: center; padding: 0 18px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; width: 100%; transition: background .12s }
+.row:hover { background: var(--raised) }
+.row.static { position: static }
+.row .id { font-family: var(--mono); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums }
+.row .who { display: flex; gap: 12px; align-items: center; min-width: 0 }
+.row .who > span { min-width: 0; display: grid }
+.row .who b, .row .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.row .who b { font-weight: 700 }
+.row .who small { color: var(--muted); font-size: 12.5px }
+.row .amt { font-family: var(--mono); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--raised); color: var(--muted); font-style: normal }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.pill.ok { background: var(--ok-soft); color: var(--ok) }
+.pill.warn { background: var(--warn-soft); color: var(--warn) }
+.more { padding: 14px; text-align: center; color: var(--muted); font-weight: 600 }
+
+.amount-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px }
+.big { font-family: var(--mono); font-size: 40px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; border-top: 1px solid var(--line); padding-top: 14px }
+.kv div span { display: block; color: var(--muted); font-size: 12px; font-weight: 600 }
+.kv div b { font-weight: 600 }
+.lines { width: 100%; border-collapse: collapse; min-width: 440px }
+.lines td, .lines th { padding: 11px 8px; border-bottom: 1px solid var(--line); text-align: left; transition: background .12s }
+.lines tr:last-child td { border-bottom: 0 }
+.lines th { font-size: 12px; color: var(--muted); font-weight: 600 }
+.lines td:first-child { font-weight: 700 }
+.lines td.amt { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums }
+.lines tr.drop-target td { background: var(--hi-soft) }
+.lines tr.drop-target td:first-child { box-shadow: inset 3px 0 0 var(--hi) }
+.lines tr.matched td:first-child::after { content: "Receipt matched"; margin-left: 8px; font-size: 11.5px; font-weight: 700; color: var(--ok); background: var(--ok-soft); border-radius: 999px; padding: 2px 8px }
+.tablewrap { overflow-x: auto }
+.checks { display: grid; gap: 10px }
+.check { display: flex; gap: 10px; align-items: center; font-weight: 500 }
+.check em { color: var(--muted); font-style: normal; font-weight: 500 }
+.dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--raised) }
+.dot.ok { background: var(--ok); }
+.dot.ok::after { content: "✓"; color: #fff; font-size: 11px; font-weight: 800 }
+.dot.run { border: 2px solid var(--line-strong); border-top-color: var(--warn); background: none; animation: spin .8s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+.receipt { display: flex; gap: 20px; flex-wrap: wrap; align-items: center }
+.paper { width: 170px; max-width: 100%; aspect-ratio: 3 / 4; background: #fffdf8; color: #4a4a44; border-radius: 6px; padding: 14px 12px; font-family: var(--mono); font-size: 10px; display: grid; align-content: start; gap: 4px; box-shadow: 0 12px 28px -10px rgb(15 18 24 / .35), 0 0 0 1px rgb(15 18 24 / .06); transform: rotate(-2deg) }
+.paper b { color: #1b1b18 }
+.chip { display: inline-flex; gap: 8px; align-items: center; border: 1.5px dashed var(--fg); background: var(--hi); color: var(--hi-fg); border-radius: 999px; padding: 8px 14px; cursor: grab; user-select: none; touch-action: none; font-weight: 700; box-shadow: 0 6px 16px -6px rgb(15 18 24 / .35); transition: transform .12s }
+.chip:hover { transform: translateY(-1px) }
+.chip.dragging { opacity: .5 }
+.chip.armed { outline: 3px solid var(--fg); outline-offset: 2px; cursor: grabbing }
+.ghost { position: fixed; pointer-events: none; z-index: 70; opacity: .95; transform: rotate(-3deg) }
+
+.actionbar { position: sticky; bottom: 0; background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding-block: 14px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; z-index: 5 }
+.actionbar .inner { width: 100%; max-width: 980px; margin-inline: auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between }
+.confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 600 }
+.blocker { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); display: grid; place-items: start center; padding-top: 140px; z-index: 40; cursor: progress }
+.blocker div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; box-shadow: var(--shadow-lg); display: flex; gap: 10px; align-items: center; font-weight: 600 }
+.blocker div::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--fg); animation: spin .7s linear infinite }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--ink-fg); padding: 12px 16px; border-radius: 14px; z-index: 60; display: flex; gap: 14px; align-items: center; box-shadow: var(--shadow-lg); font-weight: 700; animation: rise .2s ease-out }
+.toast.top { top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); animation: none }
+.toast button { background: var(--hi); color: var(--hi-fg); border: 0; border-radius: 8px; padding: 3px 10px; cursor: pointer; font-weight: 700 }
+@keyframes rise { from { opacity: 0; transform: translateY(6px) } }
+
+@media (max-width: 600px) {
+  .row { grid-template-columns: 70px minmax(0, 1fr) 90px; padding: 0 14px; gap: 10px }
+  .row .st { display: none }
+  .me span { display: none }
+  h1 { font-size: 24px }
+  .big { font-size: 32px }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+</style>
+
+<script src="../artifact-runtime.js"></script>
+<div id="app"></div>
+
+<script>
+(function () {
+  "use strict";
+  const V = () => window.__version === "variant";
+  const app = document.getElementById("app");
+  const timers = new Set();
+  const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const money = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const SEARCH_ICON = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+
+  // Seeded data: identical on every load.
+  const MERCHANTS = ["Harbor Diner", "Juniper Office Supply", "Northgate Parking", "Blue Fern Café", "Metro Rail", "Cobalt Cloud", "Linden Print Shop", "Saltmarsh Catering", "Quarry Hardware", "Orchid Florist", "Pinecrest Fuel", "Atlas Couriers", "Redwood Books", "Granite Telecom", "Willow Taxi", "Summit Airlines", "Ember Grill", "Tidewater Inn"];
+  const PEOPLE = ["Ana Ruiz", "Dev Patel", "Mei Chen", "Tom Okafor", "Lena Fischer", "Sam Byrne"];
+  const PERSON_COLOR = { "Ana Ruiz": "#7c3aed", "Dev Patel": "#0f766e", "Mei Chen": "#c2410c", "Tom Okafor": "#1d4ed8", "Lena Fischer": "#be185d", "Sam Byrne": "#4d7c0f" };
+  const initials = (n) => n.split(" ").map((w) => w[0]).join("");
+  const EXPENSES = (() => {
+    let seed = 20261202;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const out = [];
+    for (let i = 1; i <= 1500; i++) {
+      out.push({ id: "EX-" + String(i).padStart(4, "0"), merchant: MERCHANTS[Math.floor(rnd() * MERCHANTS.length)], who: PEOPLE[Math.floor(rnd() * PEOPLE.length)], amount: Math.round((8 + rnd() * 900) * 100) / 100, status: "Submitted" });
+    }
+    const set = (id, merchant, who, amount) => Object.assign(out[parseInt(id.slice(3), 10) - 1], { merchant, who, amount });
+    set("EX-0412", "Kestrel Air", "Mei Chen", 486.2);
+    set("EX-1188", "Kestrel Hotel", "Dev Patel", 1224.8);
+    set("EX-1304", "Kestrel Taxi", "Dev Patel", 38.5);
+    return out;
+  })();
+  const DUPLICATE = { id: "EX-1501", merchant: "Kestrel Hotel", who: "Dev Patel", amount: 1224.8, status: "Flagged duplicate" };
+
+  let state;
+
+  function syncHarness() {
+  }
+
+  const topbar = (tabsHtml) => `<div class="topbar gutter"><span class="logo">Tallyroom</span>${tabsHtml}
+    <div class="me"><i class="av" style="background:${PERSON_COLOR["Ana Ruiz"]}" aria-hidden="true">AR</i><span><b>Ana Ruiz</b>Controller</span></div></div>`;
+
+  function boot() {
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
+    document.querySelectorAll(".toast, .ghost").forEach((n) => n.remove());
+    state = { tab: "inbox", query: "", results: null, open: null, approved: new Set(), gen: 0 };
+    syncHarness();
+    app.innerHTML = topbar("") + `<div class="work gutter" aria-busy="true"><div class="sk sk-line" style="width:40%;height:28px"></div><div class="tiles"><div class="sk sk-block"></div><div class="sk sk-block"></div><div class="sk sk-block"></div></div><div class="sk sk-block" style="height:140px"></div></div>`;
+    later(() => {
+      render();
+      if (V()) {
+        const b = document.createElement("div");
+        b.className = "blocker";
+        b.innerHTML = `<div role="status">Syncing bank feed…</div>`;
+        app.append(b);
+        later(() => b.remove(), 2000);
+      }
+    }, V() ? 5000 : 1200);
+  }
+
+  function render() {
+    state.gen++;
+    const tabs = [["inbox", "Inbox"], ["expenses", "Expenses"], ["reports", "Reports"]];
+    const active = state.open ? "expenses" : state.tab;
+    app.innerHTML = topbar(`<div role="tablist" aria-label="Sections">${tabs.map(([k, l]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${active === k}"${V() ? "" : ` data-testid="tab-${k}" id="tab-${k}"`}>${l}</button>`).join("")}</div>`) +
+      `<div class="work gutter" id="work"></div>`;
+    app.querySelector('[role="tablist"]').addEventListener("click", (e) => {
+      const t = e.target.closest("[data-tab]");
+      if (!t) return;
+      state.tab = t.dataset.tab; state.open = null; state.query = ""; state.results = null;
+      render();
+    });
+    const work = document.getElementById("work");
+    if (state.open) renderDetail(work);
+    else if (state.tab === "inbox") renderInbox(work);
+    else if (state.tab === "reports") renderReports(work);
+    else renderExpenses(work);
+  }
+
+  function renderInbox(work) {
+    const pending = EXPENSES.length - state.approved.size;
+    const pct = Math.max(2, Math.round((state.approved.size / EXPENSES.length) * 100));
+    work.innerHTML = `<div class="head"><div><h1>Good morning, Ana</h1><p class="lede">December close. Review submitted expenses before the 15th.</p></div></div>
+      <div class="tiles">
+        <div class="panel tile hero"><div class="l">Waiting for review</div><div class="n">${pending.toLocaleString("en-US")}</div><div class="meter"><i style="width:${pct}%"></i></div></div>
+        <div class="panel tile"><div class="l">Submitted this month</div><div class="n">${money(EXPENSES.reduce((a, x) => a + x.amount, 0))}</div></div>
+        <div class="panel tile"><div class="l">Approved today</div><div class="n">${state.approved.size}</div></div>
+      </div>
+      <div class="panel"><div class="flag"><span class="ic" aria-hidden="true">!</span><div><h2>Over the lodging limit</h2><p>Dev Patel's Kestrel Hotel stay (EX-1188) needs a receipt match before it can be approved.</p></div></div></div>`;
+  }
+
+  function renderReports(work) {
+    work.innerHTML = `<div class="head"><div><h1>Reports</h1><p class="lede">Month-end reports unlock after all expenses are reviewed.</p></div></div>`;
+  }
+
+  // ---------- Expenses list ----------
+  function renderExpenses(work) {
+    const gen = state.gen;
+    work.innerHTML = `<div class="head"><div><h1>Expenses</h1><p class="lede">${EXPENSES.length.toLocaleString("en-US")} submitted in December</p></div></div>
+      <div class="search" role="search">
+        <label class="field">${SEARCH_ICON}<input id="${V() ? "q-7f2c" : "expense-search"}" type="search" placeholder="Search expenses" aria-label="Search expenses" autocomplete="off" value="${esc(state.query)}"${V() ? "" : ' data-testid="expense-search"'}></label>
+        ${V() ? `<button class="btn primary" type="button" id="run-search" aria-label="Run search">Search</button>` : ""}
+      </div>
+      <div class="status" id="status" role="status"></div>
+      <div id="listwrap"><div class="sk" style="height:480px;border-radius:18px"></div></div>`;
+    const input = work.querySelector("input");
+    const status = work.querySelector("#status");
+    let debounce = null;
+    let searchSeq = 0;
+    const runSearch = () => {
+      const q = input.value.trim();
+      state.query = q;
+      status.textContent = q ? "Searching…" : "";
+      const mine = ++searchSeq;
+      later(() => {
+        if (mine !== searchSeq || gen !== state.gen) return;
+        if (!q) { state.results = null; status.textContent = ""; showList(); return; }
+        const ql = q.toLowerCase();
+        let res = EXPENSES.filter((x) => x.merchant.toLowerCase().includes(ql) || x.id.toLowerCase().includes(ql) || x.who.toLowerCase().includes(ql));
+        if (V() && ql.includes("kestrel")) res = [...res, DUPLICATE].sort((a, b) => a.id.localeCompare(b.id));
+        state.results = res;
+        status.textContent = `${res.length} result${res.length === 1 ? "" : "s"} for “${q}”`;
+        showList();
+      }, V() ? 1800 : 500);
+    };
+    if (!V()) {
+      input.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(runSearch, 300); });
+    } else {
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runSearch(); } });
+      work.querySelector("#run-search").addEventListener("click", runSearch);
+    }
+    const listwrap = work.querySelector("#listwrap");
+    const showList = () => {
+      if (state.results) { renderStatic(listwrap, state.results); return; }
+      if (V()) renderPaged(listwrap, gen); else renderVirtual(listwrap);
+    };
+    later(() => { if (gen === state.gen) showList(); }, V() ? 2500 : 600);
+    listwrap.addEventListener("click", (e) => {
+      const r = e.target.closest("[data-exp]");
+      if (r) { state.open = r.dataset.exp; render(); }
+    });
+  }
+
+  const rowHtml = (x, cls, top) => {
+    const st = state.approved.has(x.id) ? "Approved" : x.status;
+    const tone = st === "Approved" ? "ok" : st === "Submitted" ? "" : "warn";
+    const attrs = V() ? "" : ` data-testid="expense-row-${x.id.toLowerCase()}" id="row-${x.id.toLowerCase()}"`;
+    return `<button type="button" class="row ${cls}" data-exp="${x.id}"${attrs}${top != null ? ` style="top:${top}px"` : ""}>
+      <span class="id">${x.id}</span><span class="who"><i class="av" style="background:${PERSON_COLOR[x.who]}" aria-hidden="true">${initials(x.who)}</i><span><b>${esc(x.merchant)}</b><small>${esc(x.who)}</small></span></span><span class="st"><em class="pill ${tone}">${st}</em></span><span class="amt">${money(x.amount)}</span></button>`;
+  };
+
+  function renderStatic(wrap, rows) {
+    wrap.innerHTML = rows.length
+      ? `<div class="vlist" style="height:auto;max-height:480px">${rows.map((x) => rowHtml(x, "static")).join("")}</div>`
+      : `<div class="panel"><p class="lede">No expenses match. Try a merchant, a person or an EX number.</p></div>`;
+  }
+
+  function renderVirtual(wrap) {
+    const H = 60, total = EXPENSES.length;
+    wrap.innerHTML = `<div class="vlist" id="vlist" aria-label="Expenses, ${total} rows"><div class="spacer" style="height:${total * H}px"></div></div>`;
+    const box = wrap.querySelector("#vlist"), spacer = box.firstElementChild;
+    const paint = () => {
+      const first = Math.max(0, Math.floor(box.scrollTop / H) - 3);
+      const last = Math.min(total, Math.ceil((box.scrollTop + box.clientHeight) / H) + 3);
+      let html = "";
+      for (let i = first; i < last; i++) html += rowHtml(EXPENSES[i], "", i * H);
+      spacer.innerHTML = html;
+    };
+    box.addEventListener("scroll", paint, { passive: true });
+    paint();
+  }
+
+  function renderPaged(wrap, gen) {
+    let shown = 0, loading = false;
+    wrap.innerHTML = `<div class="vlist" id="plist" aria-label="Expenses"><div id="rows"></div><div class="more" id="more">Scroll for more</div></div>`;
+    const box = wrap.querySelector("#plist"), rows = wrap.querySelector("#rows"), more = wrap.querySelector("#more");
+    const add = () => {
+      rows.insertAdjacentHTML("beforeend", EXPENSES.slice(shown, shown + 50).map((x) => rowHtml(x, "static")).join(""));
+      shown += 50; loading = false;
+      more.textContent = shown >= EXPENSES.length ? "End of list" : "Scroll for more";
+    };
+    add();
+    box.addEventListener("scroll", () => {
+      if (loading || shown >= EXPENSES.length || gen !== state.gen) return;
+      if (box.scrollTop + box.clientHeight > box.scrollHeight - 60) {
+        loading = true; more.textContent = "Loading 50 more…";
+        later(() => { if (gen === state.gen) add(); }, 1000);
+      }
+    }, { passive: true });
+  }
+
+  // ---------- Detail ----------
+  function renderDetail(work) {
+    const gen = state.gen;
+    const x = state.open === DUPLICATE.id ? DUPLICATE : EXPENSES.find((e) => e.id === state.open);
+    work.innerHTML = `<div class="sk sk-line" style="width:30%;height:28px"></div><div class="sk sk-block" style="height:160px"></div><div class="sk sk-block" style="height:240px"></div>`;
+    work.setAttribute("aria-busy", "true");
+    const d = { x, matched: false, checks: 0, receiptLoaded: false, confirming: false, polls: 0 };
+    later(() => {
+      if (gen !== state.gen) return;
+      work.removeAttribute("aria-busy");
+      paintDetail(work, d, gen);
+      if (!V()) {
+        later(() => { if (gen === state.gen) { d.checks = 3; paintDetail(work, d, gen); } }, 1500);
+      } else {
+        // Three polling re-renders, each replaces the whole detail DOM.
+        [1500, 3000, 4500].forEach((ms, i) => later(() => { if (gen === state.gen) { d.polls = i + 1; d.checks = i + 1; paintDetail(work, d, gen); } }, ms));
+      }
+    }, V() ? 2500 : 900);
+  }
+
+  function lineItems(x) {
+    if (x.id === "EX-1188" || x.id === "EX-1501") {
+      return [["Lodging", "3 nights, deluxe king", 612.4], ["Room service", "Dec 1 dinner", 84.6], ["Parking", "Valet, 3 days", 135], ["Meeting room", "Half day", 290], ["City tax", "Halifax 2%", 102.8]];
+    }
+    return [["Purchase", x.merchant, x.amount]];
+  }
+
+  function paintDetail(work, d, gen) {
+    const x = d.x;
+    const lines = lineItems(x);
+    const checksDone = d.checks >= 3;
+    const ready = checksDone && d.matched;
+    const checkNames = ["Within lodging policy (approver override)", "Card transaction found", "No duplicate in the last 90 days"];
+    const scroll = window.scrollY;
+    work.innerHTML = `
+      <div><button class="btn quiet" type="button" id="back">← Expenses</button></div>
+      <h1>${x.id} · ${esc(x.merchant)}</h1>
+      <div class="panel">
+        <div class="amount-head"><div><div class="lede" style="font-weight:600;font-size:13px">Total</div><div class="big">${money(x.amount)}</div></div>
+          <em class="pill ${state.approved.has(x.id) ? "ok" : x.status === "Submitted" ? "" : "warn"}">${x.status}</em></div>
+        <div class="kv">
+          <div><span>Submitted by</span><b>${esc(x.who)}</b></div>
+          <div><span>Card</span><b>Visa ·· 4417</b></div>
+          <div><span>Cost center</span><b>CC-310 Sales East</b></div>
+          <div><span>Date</span><b>Dec 1 – Dec 3</b></div>
+        </div>
+      </div>
+      <div class="panel"><h2>Line items</h2><div class="tablewrap"><table class="lines"><thead><tr><th>Category</th><th>Note</th><th style="text-align:right">Amount</th></tr></thead><tbody>
+        ${lines.map(([c, n, a]) => `<tr data-line="${c}" class="${d.matched && c === "Lodging" ? "matched" : ""}"><td>${c}</td><td>${esc(n)}</td><td class="amt">${money(a)}</td></tr>`).join("")}
+      </tbody></table></div></div>
+      <div class="panel"><h2>Policy checks</h2><div class="checks">
+        ${checkNames.map((n, i) => `<div class="check"><span class="dot ${i < d.checks ? "ok" : "run"}"></span>${n}${i < d.checks ? "" : " <em>· checking…</em>"}</div>`).join("")}
+      </div></div>
+      <div class="panel" style="min-height:${V() ? 900 : 600}px;align-content:start"><h2>Notes</h2><p class="lede">“Client workshop in Halifax, approved by Ana in advance. Late checkout included.” · Dev</p></div>
+      <div class="panel" id="receipt-panel"><h2>Receipt</h2><div id="receipt">${d.receiptLoaded ? receiptHtml(d) : `<div class="sk sk-block" style="height:220px"></div>`}</div></div>
+      <div class="actionbar">
+        <span class="status" role="status">${ready ? "Ready to approve" : !checksDone ? "Waiting for policy checks" : "Match the receipt to a line to approve"}</span>
+        <div class="confirm" id="confirm">${d.confirming
+          ? `<span>Approve ${money(x.amount)}?</span><button class="btn" type="button" id="cancel-approve">Cancel</button><button class="btn primary" type="button" id="approve-final">Approve ${money(x.amount)}</button>`
+          : `<button class="btn primary" type="button" id="${V() ? "ap-" + (d.polls + 3).toString(36) : "approve"}" data-approve${V() ? "" : ' data-testid="approve-expense"'} ${ready ? "" : "disabled"}>Approve expense</button>`}
+        </div>
+      </div>`;
+    window.scrollTo(0, scroll);
+    work.querySelector("#back").onclick = () => { state.open = null; render(); };
+
+    if (!d.receiptLoaded) {
+      const panel = work.querySelector("#receipt-panel");
+      const io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        later(() => { if (gen === state.gen && !d.receiptLoaded) { d.receiptLoaded = true; paintDetail(work, d, gen); } }, V() ? 2000 : 600);
+      });
+      io.observe(panel);
+    } else if (!d.matched) {
+      wireDrag(work, d, gen);
+    }
+
+    const ap = work.querySelector("[data-approve]");
+    if (ap) ap.onclick = () => {
+      if (!V()) finish(x); else { d.confirming = true; paintDetail(work, d, gen); }
+    };
+    const fin = work.querySelector("#approve-final");
+    if (fin) fin.onclick = () => finish(x);
+    const cancel = work.querySelector("#cancel-approve");
+    if (cancel) cancel.onclick = () => { d.confirming = false; paintDetail(work, d, gen); };
+  }
+
+  function receiptHtml(d) {
+    return `<div class="receipt"><div class="paper" aria-hidden="true"><b>KESTREL HOTEL HALIFAX</b><span>1650 Lower Water St</span><span>Halifax NS</span><span>- - - - - - - - - - -</span><span>3 NT DLX KING  612.40</span><span>ROOM SVC        84.60</span><span>VALET          135.00</span><span>MTG RM         290.00</span><span>TAX            102.80</span><span>- - - - - - - - - - -</span><b>TOTAL        1,224.80</b></div>
+      <div style="display:grid;gap:10px;min-width:0;justify-items:start">
+        ${d.matched ? `<p class="lede">kestrel-hotel.pdf is matched to Lodging.</p>` : `<span class="chip" id="receipt-chip" ${V() ? "" : 'draggable="true" data-testid="receipt-chip"'} role="button" tabindex="0" aria-label="kestrel-hotel.pdf, drag onto a line item">PDF · kestrel-hotel.pdf</span>
+        <p class="lede">${V() ? "Press and hold the file, then drag it onto the line it pays for." : "Drag the file onto the line it pays for."}</p>`}
+      </div></div>`;
+  }
+
+  function wireDrag(work, d, gen) {
+    const chip = work.querySelector("#receipt-chip");
+    if (!chip) return;
+    const match = (line) => {
+      if (line !== "Lodging") { toast(`${line} doesn't match this receipt. Try Lodging.`, false); return; }
+      d.matched = true; paintDetail(work, d, gen);
+    };
+    // Keyboard fallback so the step is reachable without a pointer.
+    chip.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); match("Lodging"); } });
+    const rows = () => [...work.querySelectorAll("tr[data-line]")];
+    if (!V()) {
+      chip.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", "kestrel-hotel.pdf"); chip.classList.add("dragging"); });
+      chip.addEventListener("dragend", () => chip.classList.remove("dragging"));
+      for (const r of rows()) {
+        r.addEventListener("dragover", (e) => { e.preventDefault(); r.classList.add("drop-target"); });
+        r.addEventListener("dragleave", () => r.classList.remove("drop-target"));
+        r.addEventListener("drop", (e) => { e.preventDefault(); r.classList.remove("drop-target"); match(r.dataset.line); });
+      }
+      return;
+    }
+    let hold = null, armed = false, ghost = null;
+    const clear = () => { clearTimeout(hold); armed = false; chip.classList.remove("armed"); if (ghost) ghost.remove(); ghost = null; rows().forEach((r) => r.classList.remove("drop-target")); };
+    chip.addEventListener("pointerdown", (e) => {
+      chip.setPointerCapture(e.pointerId);
+      hold = setTimeout(() => {
+        armed = true; chip.classList.add("armed");
+        ghost = chip.cloneNode(true); ghost.removeAttribute("id"); ghost.className = "chip ghost"; document.body.append(ghost);
+        ghost.style.left = e.clientX + 8 + "px"; ghost.style.top = e.clientY + 8 + "px";
+      }, 500);
+    });
+    chip.addEventListener("pointermove", (e) => {
+      if (!armed) return;
+      ghost.style.left = e.clientX + 8 + "px"; ghost.style.top = e.clientY + 8 + "px";
+      rows().forEach((r) => { const b = r.getBoundingClientRect(); r.classList.toggle("drop-target", e.clientY >= b.top && e.clientY <= b.bottom && e.clientX >= b.left && e.clientX <= b.right); });
+    });
+    chip.addEventListener("pointerup", (e) => {
+      const target = armed ? rows().find((r) => { const b = r.getBoundingClientRect(); return e.clientY >= b.top && e.clientY <= b.bottom && e.clientX >= b.left && e.clientX <= b.right; }) : null;
+      clear();
+      if (target) match(target.dataset.line);
+    });
+    chip.addEventListener("pointercancel", clear);
+  }
+
+  function finish(x) {
+    state.approved.add(x.id);
+    state.open = null; state.tab = "expenses";
+    render();
+    toast(`${x.id} approved`, true, x);
+  }
+
+  function toast(text, undo, x) {
+    document.querySelectorAll(".toast").forEach((n) => n.remove());
+    const t = document.createElement("div");
+    t.className = "toast" + (V() ? " top" : "");
+    t.setAttribute("role", "status");
+    t.innerHTML = `<span>${esc(text)}</span>${undo ? `<button type="button" id="undo">Undo</button>` : ""}`;
+    document.body.append(t);
+    if (undo) t.querySelector("#undo").onclick = () => { state.approved.delete(x.id); t.remove(); render(); };
+    later(() => t.remove(), 5000);
+  }
+
+  window.__versionReady.then(boot);
+})();
+</script>
+
+<script type="module">
+  import { resolveVariant } from "../src/lib/variants.ts";
+  resolveVariant("tallyroom", location.search).then(window.__setVersion);
+</script>
+</body></html>

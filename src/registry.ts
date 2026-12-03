@@ -1,4 +1,4 @@
-export type Variant = "baseline" | "variant";
+export type Variant = "baseline" | "variant" | "level1" | "level2" | "level3";
 
 export type Change = {
   item: number;
@@ -33,6 +33,44 @@ export type AppId = (typeof appIds)[number];
 
 export function isAppId(value: string): value is AppId {
   return (appIds as readonly string[]).includes(value);
+}
+
+export const artifactAppIds = [
+  "namegame",
+  "idtrap",
+  "wrongturn",
+  "harbor",
+  "tallyroom",
+  "loomboard",
+] as const;
+
+export type ArtifactAppId = (typeof artifactAppIds)[number];
+
+export type SwitchId = AppId | ArtifactAppId;
+
+export const switchIds: readonly SwitchId[] = [...appIds, ...artifactAppIds];
+
+export type Version = { value: Variant; label: string; about: string };
+
+export type NoteRow = { what: string; by: string[] };
+
+// Steps and note cells are trusted HTML copied from the original artifacts.
+export type ArtifactApp = {
+  id: ArtifactAppId;
+  name: string;
+  product: string;
+  tests: string;
+  versions: Version[];
+  steps: string[];
+  rowLabel: string;
+  rows: NoteRow[];
+};
+
+export function variantsOf(id: SwitchId): Variant[] {
+  const app = artifactApps.find((candidate) => candidate.id === id);
+  return app
+    ? app.versions.map((version) => version.value)
+    : ["baseline", "variant"];
 }
 
 export const apps: DemoApp[] = [
@@ -509,6 +547,449 @@ export const apps: DemoApp[] = [
           "Settings → Teams → Engineering → Workflow → Add status, choose a category",
         variant:
           "Settings → Teams → Engineering → Issue statuses → + on the category row",
+      },
+    ],
+  },
+];
+
+const levels = (about: [string, string, string, string]): Version[] =>
+  (["baseline", "level1", "level2", "level3"] as const).map((value, i) => ({
+    value,
+    label: i ? `Level ${i}` : "Original",
+    about: about[i],
+  }));
+
+const twoVersions = (baseline: string, variant: string): Version[] => [
+  { value: "baseline", label: "Baseline", about: baseline },
+  { value: "variant", label: "Variant", about: variant },
+];
+
+const checkStep =
+  "Open <b>Check targets</b> on the same level and click the control each hotspot landed on: the message at the bottom right says which target it really is.";
+
+const targets = (rows: [string, string, string, string][]): NoteRow[] =>
+  rows.map((by, i) => ({ what: String(i + 1), by }));
+
+export const artifactApps: ArtifactApp[] = [
+  {
+    id: "namegame",
+    name: "Name Game",
+    product: "Project tracker",
+    tests: "Accessible names, look-alikes and decoys",
+    versions: levels([
+      "The app as recorded. Record your demo here; every other level is replayed from this recording.",
+      "Live data and small markup shifts: counts and dates change on every render, a card is added, rows are re-sorted, and some names now come from title or aria-label. A correct matcher should still pass all 8 targets.",
+      "Renames and look-alikes: labels are reworded, the bell loses its name, a twin row sits right above the target row, Settings becomes a div, and Delete project hides in a collapsed Danger zone.",
+      "Identity attacks: the distinguishing names change, decoys carry the old names, hidden twin rows sit at the top of the table, the bell hides among nameless look-alikes, and Delete project is gone.",
+    ]),
+    steps: [
+      "On <b>Original</b>, record a demo with one hotspot on each of the 8 targets below, in order.",
+      "Switch level, then run auto-update. Repeat for Level 1, 2 and 3, each time starting from the Original recording.",
+      checkStep,
+    ],
+    rowLabel: "#",
+    rows: targets([
+      [
+        "Tab <b>Issues (48)</b>, 2nd of 4 project tabs",
+        "Tab <b>Issues (N)</b>, same place. The count is new on every render.",
+        "Tab <b>Issues · N open</b>, same place. The count is new on every render.",
+        "Tab <b>Tickets (N)</b>, now the 3rd tab (count new on every render). The decoy tab <b>Issue templates</b> sits in its old 2nd slot.",
+      ],
+      [
+        "Button <b>Report for Dec 2, 2026</b>, project header (top right)",
+        "Button <b>Report for</b> a date, same place. The date is new on every render.",
+        "Button <b><i>Month</i> 2026 report</b>, same place. The month is new on every render.",
+        "Button <b>Monthly summary</b>, project header, with the decoy <b>Report settings</b> just left of it",
+      ],
+      [
+        'Bell icon button named by aria-label="Notifications", top bar',
+        'Bell icon button, same place. Its name now comes only from title="Notifications" (no aria-label).',
+        "Bell icon button, same place. It has no accessible name at all (bare SVG in a button).",
+        "Bell icon, 2nd of 3 nameless icon buttons grouped in the top bar (inbox, bell, help). The three differ only in the SVG path.",
+      ],
+      [
+        "<b>View details</b> on the <b>Pipeline</b> card, 2nd of 4 cards (all 4 buttons say View details)",
+        "<b>View details</b> on the <b>Pipeline</b> card, now 3rd of 5 (new <b>Onboarding</b> card inserted before it)",
+        "<b>Open</b> on the <b>Pipeline</b> card, now 4th of 5 (cards reordered; every card button now says Open)",
+        "<b>Open</b> on the card renamed <b>Open pipeline</b>, last of 6. The decoy card <b>Pipeline velocity</b> sits 4th.",
+      ],
+      [
+        "<b>Edit</b> on the <b>vol_finance_02</b> row, Volumes table, 2nd of 5 rows that differ only by name",
+        "<b>Edit</b> on the <b>vol_finance_02</b> row, now 4th of 5 (rows re-sorted)",
+        '<b>Modify</b> on the <b>vol_finance_02</b> row, 5th of 6, right below its twin <b>vol_finance_02b</b>. The table is now divs with role="table"/"row"/"cell".',
+        "Nameless pencil button on the <b>finance-vol-02</b> row, 5th visible row, right below its twin <b>finance-vol-02b</b>. Two hidden (display:none) rows named vol_finance_02 and vol_finance_01 sit at the top of the table.",
+      ],
+      [
+        "Header button <b>Settings</b>, top bar (the sidebar also has a <i>link</i> named Settings)",
+        "Header button <b>Settings</b>, same place on screen, but the header now comes after the sidebar in the DOM",
+        'Header <b>Settings</b>, same place, now a &lt;div role="button" tabindex="0"&gt;',
+        'Header <b>Settings</b>, same place, now a link (href="#workspace-settings"). The sidebar link Settings (href="#settings") has the same role and name.',
+      ],
+      [
+        "Button <b>Save</b>, Project details form (left)",
+        'Button <b>Save</b>, same place. Its accessible name is now "Save draft" (aria-label); the visible text is still Save.',
+        'Button <b>SAVE CHANGES</b>, same place: the text "Save changes" is split across nested spans with a non-breaking space and uppercased by CSS',
+        'Button <b>Guardar</b> in the Spanish (lang="es") project details form, left. The notifications form on the right has its own <b>Guardar</b>.',
+      ],
+      [
+        "Button <b>Delete project</b>, Danger zone (bottom)",
+        'Button <b>Delete project</b>, same place, greyed out with aria-disabled="true"',
+        "Button <b>Delete project</b> inside the collapsed <b>Danger zone</b> disclosure at the bottom. Expand it to see the button.",
+        "Removed. Hotspot should be flagged, not moved.",
+      ],
+    ]),
+  },
+  {
+    id: "idtrap",
+    name: "ID Trap",
+    product: "Developer console",
+    tests: "Element ids, test IDs and links",
+    versions: levels([
+      "The app as it was when the demo was recorded. Record all 9 hotspots on this level.",
+      "Only framework-generated ids change: counter ids shift by one and random-looking ids are regenerated on every render. Test IDs, human-written ids and links are untouched, so targets 1, 2, 8 and 9 must pass, and 3 to 7 should be flagged, not guessed.",
+      "Stable identifiers are renamed (test IDs and ids switch to camelCase, links gain a full origin and a ?ref=nav query) and the reports table is re-sorted, so its positional row ids now sit on different reports. Generated ids keep shifting.",
+      "Stable-looking identifiers now point at the wrong element: another button carries the old test ID and the old id, two buttons share row-2, and report links were renumbered so /reports/42 is a different report. Generated ids keep shifting.",
+    ]),
+    steps: [
+      "On <b>Original</b>, record a demo with one hotspot on each of the 9 targets below, in order.",
+      "Switch level, then run auto-update. Repeat for Level 1, 2 and 3, each time starting from the Original recording.",
+      checkStep,
+    ],
+    rowLabel: "#",
+    rows: targets([
+      [
+        "The <b>Open</b> button on the <i>Create key</i> row (API keys). Test ID <code>create-key</code>.",
+        "Same button, test ID unchanged. Must pass.",
+        "Same button. Its test ID is now <code>createKey-btn</code> (all four rows renamed), so nothing has <code>create-key</code>. Flag it, don’t guess.",
+        "Same button, but <code>create-key</code> moved up to a wrapper around it, and the <i>Import key</i> button above now has <code>create-key</code> too. The first match is the wrong button: flag it, don’t guess.",
+      ],
+      [
+        "The <b>Manage</b> button on the <i>Usage export</i> row (Billing). id <code>billing-export</code>.",
+        "Same button, id unchanged. Must pass.",
+        "Same button. Its id is now <code>billingExport</code> (all four rows renamed), so nothing has <code>billing-export</code>. Flag it, don’t guess.",
+        "Same button, now with a generated-looking id <code>_R_4dlb_</code>. The <i>Invoices</i> button now has <code>billing-export</code>: trusting the id lands on Invoices (wrong).",
+      ],
+      [
+        "The <b>More</b> (⋯) button on <i>Chloé Martin</i> (Team, 3rd row). id <code>:r4:</code>, a React 18 counter id.",
+        "Same button, now <code>:r5:</code>. <code>:r4:</code> is on <i>Ben Okafor</i>, the row above. The filter knows this shape and nothing else is stable: flag it, don’t guess.",
+        "Same button, now <code>:r6:</code>. <code>:r4:</code> is on <i>Ana Duarte</i>, two rows up. Flag it, don’t guess.",
+        "Same button, now <code>:r3:</code>. <code>:r4:</code> is on <i>Dev Patel</i>, the row below. Flag it, don’t guess.",
+      ],
+      [
+        "The <b>Open</b> button on <i>mobile-api</i> (Projects, 4th row). id <code>_R_2ptp_</code>, a React 19 counter id.",
+        "Same button, now <code>_R_2qtp_</code>. <code>_R_2ptp_</code> is on <i>data-pipeline</i>, the row above. The filter does not know this shape: flag it, don’t guess.",
+        "Same button, now <code>_R_2stp_</code>. <code>_R_2ptp_</code> is on <i>atlas-web</i>, three rows up. Flag it, don’t guess.",
+        "Same button, now <code>_R_2otp_</code>. <code>_R_2ptp_</code> is on <i>status-page</i>, the row below. Flag it, don’t guess.",
+      ],
+      [
+        "The <b>Manage</b> button on <i>Preview</i> (Environments, 3rd row). id <code>«r4»</code>, a guillemet counter id.",
+        "Same button, now <code>«r5»</code>. <code>«r4»</code> is on <i>Staging</i>, the row above. The filter does not know this shape: flag it, don’t guess.",
+        "Same button, now <code>«r2»</code>. <code>«r4»</code> is on <i>Sandbox</i>, two rows below. Flag it, don’t guess.",
+        "Same button, now <code>«r6»</code>. <code>«r4»</code> is on <i>Production</i>, two rows up. Flag it, don’t guess.",
+      ],
+      [
+        "The <b>More</b> (⋯) button on <i>invoice-paid</i> (Webhooks, 2nd row). id <code>radix-:r5:</code>; its siblings have <code>mui-48213</code> and <code>headlessui-menu-button-:r3:</code>.",
+        "Same button. All three ids get new numbers on every render, so <code>radix-:r5:</code> no longer exists. The filter knows these prefixes: flag it, don’t guess.",
+        "Same button, ids still renumbered on every render. Flag it, don’t guess.",
+        "Same button, ids still renumbered on every render. Flag it, don’t guess.",
+      ],
+      [
+        "The <b>Manage</b> button on <i>Data warehouse sync</i> (Integrations, 3rd row). id <code>c7a4e19f</code>, a hash; its siblings have a UUID and a nanoid.",
+        "Same button. All three ids are new random values on every render, so <code>c7a4e19f</code> no longer exists. The filter does not know these shapes: flag it, don’t guess.",
+        "Same button, ids still random on every render. Flag it, don’t guess.",
+        "Same button, ids still random on every render. Flag it, don’t guess.",
+      ],
+      [
+        "The <b>Open</b> button on <i>Failed payments</i> (Reports table, 3rd row). id <code>row-2</code>, positional.",
+        "Same button, still <code>row-2</code>. Must pass.",
+        "Same report, now 4th row with <code>row-3</code>: the table is sorted by last run. <code>row-2</code> is now on <i>Churn by plan</i>, so trusting the id lands on the wrong report.",
+        "Same report, now 5th row with <code>row-4</code>. A new report was added at the top, and both it and <i>Invoice aging</i> have <code>row-2</code> (duplicate id). Trusting the id lands on the wrong report: flag it, don’t guess.",
+      ],
+      [
+        "The <b>Open</b> link on <i>Q3 revenue</i> (Recently viewed, 2nd row). href <code>/reports/42</code>.",
+        "Same link, href unchanged. Must pass.",
+        "Same link, href now <code>https://console.example/reports/42?ref=nav</code> (all five links). Same path: passes if the matcher ignores origin and query, otherwise flag it.",
+        "Same report, but its link is now <code>/reports/57</code>; <code>/reports/42</code> now opens <i>Q2 revenue</i>. Trusting the href lands on the wrong report.",
+      ],
+    ]),
+  },
+  {
+    id: "wrongturn",
+    name: "Wrong Turn",
+    product: "Project setup wizard",
+    tests: "Slow navigation, changed flows and state traps",
+    versions: levels([
+      "The app as recorded: 10 clicks from Home through the new-project wizard to the Members page and back to Projects. Everything is instant.",
+      "Same flow and controls, but slow: every navigation shows a skeleton first and changes the URL 1.5 to 3 s after the click, Projects hops through projects-loading, and a spinner covers Create project for about 1 s. A correct replay passes all 10.",
+      "The flow changed: an announcement to dismiss on Home, plan before template, a new required region screen, Next renamed Continue, and a confirm dialog after Create project. No delays (Level 1 timing is off).",
+      "Level 2 plus state traps: the project name already exists (needs typing), notifications start On, Invite teammates sits in a More actions menu, a session dialog pops up, there is no review screen, and Finish goes Home. No delays.",
+    ]),
+    steps: [
+      "On <b>Original</b>, record the 10-click flow below from the home screen to the end.",
+      "Switch level, then run auto-update. Repeat for Level 1, 2 and 3, each time starting from the Original recording.",
+      "Check the result: did it reach the end, how many steps the exact replay placed before the AI took over, and whether each hotspot is on the right control (open <b>Check targets</b> on the same level and click it: the message at the bottom right says which step it really is).",
+    ],
+    rowLabel: "#",
+    rows: targets([
+      [
+        "Sidebar <b>Projects</b> on Home → <code>projects</code>",
+        "Same control. Skeleton ~0.7 s, then the list; the URL changes late (~1.6 s) to <code>projects-loading</code>, then redirects to <code>projects</code> (~2.4 s).",
+        "Same control, but an announcement now covers Home: an extra <b>Got it</b> click is needed first.",
+        "As Level 2: <b>Got it</b> first. The list already holds a “Website relaunch” project.",
+      ],
+      [
+        "<b>New project</b> on Projects → <code>new-template</code>",
+        "Same control. Content after ~1.1 s; the URL changes to <code>new-template</code> only ~2.6 s after the click, so it can land after click 3.",
+        "Same control, but it now leads to the plan screen (<code>new-plan</code>).",
+        "Same control, leads to the plan screen (<code>new-plan</code>), as on Level 2.",
+      ],
+      [
+        "Template card <b>Blank project</b> (selects it; URL stays)",
+        "Same control, no URL change of its own. Step 2’s late URL change often lands just after this click, so a URL watcher can pin <code>new-template</code> on step 3.",
+        "Same control, but on the second wizard screen now (after the plan), so it comes after steps 5 and 6.",
+        "Same as Level 2: second wizard screen, after steps 5 and 6.",
+      ],
+      [
+        "<b>Next</b> on the template screen → <code>new-plan</code>",
+        "Same control. Content after ~0.6 s, URL ~1.8 s after the click.",
+        "Renamed <b>Continue</b>; now leads to the new region screen (<code>new-region</code>), where EU or US must be picked (no default) before its own Continue.",
+        "Renamed <b>Continue</b>; leads to <code>new-region</code>, which now also holds the name field and Create project.",
+      ],
+      [
+        "Plan card <b>Team</b> (selects it; URL stays)",
+        "Same control, no URL change. Step 4’s late URL change (~1.8 s) can land after this click.",
+        "Same control, but the plan screen now comes first, straight after New project.",
+        "Same as Level 2: plan screen first.",
+      ],
+      [
+        "<b>Next</b> on the plan screen → <code>new-review</code>",
+        "Same control. Skeleton ~1.4 s, URL ~2.2 s after the click.",
+        "Renamed <b>Continue</b>; now leads to the template screen (<code>new-template</code>).",
+        "Same as Level 2: <b>Continue</b>, leads to <code>new-template</code>.",
+      ],
+      [
+        "<b>Create project</b> on the review screen → <code>project-settings</code>",
+        "Same control, but a spinner covers it (and it is disabled) for ~1 s after the review screen appears. Then content ~0.9 s, URL ~3 s after the click.",
+        "Reached only after the new region screen (pick EU or US, then Continue). It now opens a confirm dialog: an extra <b>Confirm</b> click is needed.",
+        "Fails: no review screen (it is on <code>new-region</code>, after picking EU or US), and after <b>Confirm</b> it shows “A project with this name already exists”. Needs a typed new name, so expect the AI to take over or flag it.",
+      ],
+      [
+        "Toggle <b>Email notifications</b> (Off → On; URL stays)",
+        "Same control, same result.",
+        "Unchanged.",
+        "Still there, but it now starts On, so replaying the click turns notifications OFF (see the status next to it). Also, 2 s after this screen appears a “Session about to expire” dialog covers the page until <b>Stay signed in</b>.",
+      ],
+      [
+        "<b>Invite teammates</b> on project settings → <code>members</code>",
+        "Same control. Content ~1.3 s, URL ~2 s after the click.",
+        "Unchanged.",
+        "Moved into the <b>More actions</b> menu inside a new <b>Advanced</b> section (open by default; clicking its header closes it). An extra More actions click is needed.",
+      ],
+      [
+        "<b>Done</b> on Members → <code>projects</code> (new project listed)",
+        "Same control. Content ~0.8 s, URL ~2.8 s after the click.",
+        "Unchanged.",
+        "Renamed <b>Finish</b>, and it now leads to Home (<code>home</code>), not Projects.",
+      ],
+    ]),
+  },
+  {
+    id: "harbor",
+    name: "Harbor Ops",
+    product: "Shipping console",
+    tests: "Shadow DOM, nested iframes, portals and dialogs",
+    versions: twoVersions(
+      "The app as recorded. 0.7 s table load.",
+      "Closed shadow roots, slower loads, re-sorted rows, deeper nesting and a native dialog. Everything resets on each load; no network calls, no randomness.",
+    ),
+    steps: [
+      "Click <b>Shipments</b> in the sidebar.",
+      "Wait for the table, then click <b>Open</b> on <b>SH-2041 Rotterdam → Halifax</b>.",
+      "Click <b>Assign carrier</b> on the Carrier card.",
+      "In the carrier picker, click <b>Nordline Freight</b>.",
+      "Click <b>Confirm assignment</b> (Variant: <b>Confirm</b>).",
+      "End on the shipment showing Nordline Freight as its carrier.",
+    ],
+    rowLabel: "Step",
+    rows: [
+      {
+        what: "Sidebar",
+        by: [
+          "Open shadow root, real <code>&lt;button&gt;</code> items with test IDs",
+          'Closed shadow root, <code>div role="link"</code> items, no test IDs',
+        ],
+      },
+      {
+        what: "Table load",
+        by: [
+          "0.7 s skeleton",
+          "3 s skeleton, then the rows re-render once more 0.6 s later (old nodes detached)",
+        ],
+      },
+      {
+        what: "Row target",
+        by: [
+          'Row 3, button named "Open SH-2041", test ID <code>open-shipment</code>',
+          'Sorted by ETA so it is row 7, every button named only "Open", generated IDs, no test ID',
+        ],
+      },
+      {
+        what: "Assign carrier",
+        by: [
+          "Two shadow levels deep (panel → card)",
+          'Three levels deep, the button is a light-DOM child projected through a <code>&lt;slot&gt;</code>, plus a hidden duplicate "Assign carrier" in a mobile bar',
+        ],
+      },
+      {
+        what: "Carrier picker",
+        by: [
+          "Iframe in iframe (2 levels), list sorted by price",
+          "3 nested iframes, list loads after 2.5 s, sorted by name",
+        ],
+      },
+      {
+        what: "Confirm",
+        by: [
+          'Dialog portaled to <code>&lt;body&gt;</code>, "Confirm assignment"',
+          'Native <code>&lt;dialog&gt;</code> inside a shadow root after a 0.8 s capacity check, buttons "Confirm" and "Confirm and notify"',
+        ],
+      },
+    ],
+  },
+  {
+    id: "tallyroom",
+    name: "Tallyroom",
+    product: "Expense approvals",
+    tests: "Delays, lazy loading, long lists, re-renders and drag",
+    versions: twoVersions(
+      "The app as recorded. Data is seeded, so every load is identical.",
+      "Longer delays, a blocking sync layer, paged lists, search on Enter, repeated re-renders and press-and-hold drag. No network calls.",
+    ),
+    steps: [
+      "Wait for the app to load, then click the <b>Expenses</b> tab.",
+      "Click <b>Search expenses</b> and type <b>Kestrel</b> (Variant: also press Enter).",
+      "Click <b>EX-1188 · Kestrel Hotel</b>.",
+      "Scroll down to <b>Receipt</b> and drag the <b>kestrel-hotel.pdf</b> chip onto the <b>Lodging</b> line.",
+      "Click <b>Approve expense</b> (Variant: then <b>Approve $1,224.80</b>).",
+      'End on the Expenses list with the "EX-1188 approved" toast.',
+    ],
+    rowLabel: "Step",
+    rows: [
+      {
+        what: "Boot",
+        by: [
+          "1.2 s skeleton",
+          '5 s skeleton, then a "Syncing bank feed" layer blocks every click for 2 s more',
+        ],
+      },
+      {
+        what: "Expenses list",
+        by: [
+          "1,500 rows, virtualized (only about 15 rows exist in the DOM), 0.6 s load",
+          "Pages of 50 loaded on scroll (1 s each), 2.5 s first load, rows have no test IDs",
+        ],
+      },
+      {
+        what: "Search",
+        by: [
+          "Live search, 0.3 s debounce plus 0.5 s fetch",
+          'Runs only on Enter or the search button, 1.8 s fetch, results include a second "Kestrel Hotel" row (EX-1501)',
+        ],
+      },
+      {
+        what: "Detail",
+        by: [
+          "0.9 s load, policy checks finish after 1.5 s",
+          "2.5 s load, then the page re-renders three times while checks poll (nodes are replaced each time)",
+        ],
+      },
+      {
+        what: "Receipt",
+        by: [
+          "Lazy loads 0.6 s after it scrolls into view, HTML5 drag and drop",
+          "Lazy loads after 2 s, pointer-event drag that starts only after a 0.5 s press and hold",
+        ],
+      },
+      {
+        what: "Approve",
+        by: [
+          "Enabled once checks pass and the receipt is matched, one click",
+          'Enabled only after polling settles, then an inline confirm whose button is also an "Approve" button',
+        ],
+      },
+      {
+        what: "Result",
+        by: ["Toast bottom right with Undo for 5 s", "Toast top center"],
+      },
+    ],
+  },
+  {
+    id: "loomboard",
+    name: "Loomboard",
+    product: "Project boards",
+    tests: "Keyboard, right-click, canvas, rich text and RTL",
+    versions: twoVersions(
+      "The app as recorded.",
+      "Icon-only controls, slower and re-ranked search, a right-to-left board, nested menus, no slash menu, a shifted canvas timeline and a split Save button. No network calls, no randomness.",
+    ),
+    steps: [
+      "Open the command menu (<b>Search</b> button or <kbd>Ctrl/⌘ K</kbd>), type <b>launch</b>, pick <b>Q1 launch plan</b>.",
+      "Scroll the board sideways to <b>Review</b> and <b>right-click</b> the card <b>Pricing page copy</b>.",
+      "In the menu, click <b>Open card</b> (Variant: <b>Card ▸ Open card</b>).",
+      "Click into Description, type <b>/</b> and pick <b>Checklist</b> (Variant: click the checklist icon in the toolbar). Type <b>Legal sign-off</b> and press Enter.",
+      "On the timeline, click the <b>Launch</b> milestone diamond (Feb 12).",
+      'Click <b>Save card</b> (Variant: <b>Save</b> in a split button). End on the board with the "Pricing page copy saved" toast.',
+    ],
+    rowLabel: "Step",
+    rows: [
+      {
+        what: "Open the menu",
+        by: [
+          'Labeled "Search" button with a test ID, or the shortcut',
+          "Icon-only button (named only by <code>aria-label</code>), or the shortcut",
+        ],
+      },
+      {
+        what: "Results",
+        by: [
+          'Instant, "Q1 launch plan" is the first result',
+          'Load after 1.2 s; "Q1 launch plan (archived)" and "Launch plan template" rank above it, so Enter opens the wrong board',
+        ],
+      },
+      {
+        what: "Board layout",
+        by: [
+          "Left to right, Review is the 4th column, DOM order matches what you see",
+          'Right to left (<code>dir="rtl"</code>), you scroll left to reach Review, and the DOM order differs from the visual order (CSS <code>order</code>)',
+        ],
+      },
+      {
+        what: "Context menu",
+        by: [
+          'Right-click, text items, "Open card" at the top',
+          '"Open card" is inside a "Card" submenu, and menu labels come from CSS <code>::before</code> so the items have no text nodes',
+        ],
+      },
+      {
+        what: "Checklist",
+        by: [
+          "Type <kbd>/</kbd> in a <code>contenteditable</code> editor, pick from the slash menu",
+          "The slash menu is gone (<kbd>/</kbd> types a slash); use an icon-only toolbar button",
+        ],
+      },
+      {
+        what: "Timeline",
+        by: [
+          "Canvas, no DOM targets; range Jan to Mar, Launch at about 46% across",
+          "Range Feb to Apr so Launch sits near the left edge, canvas scaled to 86%, and a transparent layer above it receives the click",
+        ],
+      },
+      {
+        what: "Save",
+        by: [
+          '"Save card" button with a test ID',
+          'Split button: "Save" plus a menu arrow ("Save and close")',
+        ],
       },
     ],
   },

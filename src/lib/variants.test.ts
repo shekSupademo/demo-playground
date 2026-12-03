@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   loadAllVariants,
   loadVariant,
+  resolveVariant,
   saveVariants,
   variantOverride,
 } from "./variants";
-import { appIds } from "../registry";
+import { switchIds } from "../registry";
 
 const tableUrl = "https://project.supabase.co/rest/v1/demo_apps";
 const fetchMock = vi.fn<typeof fetch>();
@@ -24,12 +25,27 @@ afterEach(() => {
 
 describe("variantOverride", () => {
   it.each([
-    ["?variant=variant", "variant"],
-    ["?variant=baseline", "baseline"],
-    ["?variant=other", null],
-    ["", null],
-  ])("reads %j as %j", (search, expected) => {
-    expect(variantOverride(search)).toBe(expected);
+    ["plano", "?variant=variant", "variant"],
+    ["plano", "?variant=baseline", "baseline"],
+    ["plano", "?variant=other", null],
+    ["plano", "?variant=level2", null],
+    ["plano", "", null],
+    ["idtrap", "?variant=level2", "level2"],
+    ["idtrap", "?variant=variant", null],
+  ] as const)("reads %s %j as %j", (id, search, expected) => {
+    expect(variantOverride(search, id)).toBe(expected);
+  });
+});
+
+describe("resolveVariant", () => {
+  it("prefers the pinned version without calling Supabase", async () => {
+    expect(await resolveVariant("wrongturn", "?variant=level3")).toBe("level3");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the saved version", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([{ variant: "level1" }]));
+    expect(await resolveVariant("namegame", "")).toBe("level1");
   });
 });
 
@@ -52,6 +68,11 @@ describe("loadVariant", () => {
     expect(await loadVariant("plano")).toBe("baseline");
   });
 
+  it("falls back to baseline when the saved value isn't one of the app's versions", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([{ variant: "level2" }]));
+    expect(await loadVariant("harbor")).toBe("baseline");
+  });
+
   it("falls back to baseline when the network fails", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("offline"));
     expect(await loadVariant("plano")).toBe("baseline");
@@ -71,13 +92,17 @@ describe("loadAllVariants", () => {
         { id: "plano", variant: "variant" },
         { id: "pipeline", variant: "other" },
         { id: "unknown", variant: "variant" },
+        { id: "idtrap", variant: "level3" },
+        { id: "loomboard", variant: "level3" },
       ]),
     );
     const variants = await loadAllVariants();
     expect(variants?.plano).toBe("variant");
     expect(variants?.pipeline).toBe("baseline");
     expect(variants?.notely).toBe("baseline");
-    expect(Object.keys(variants ?? {})).toHaveLength(appIds.length);
+    expect(variants?.idtrap).toBe("level3");
+    expect(variants?.loomboard).toBe("baseline");
+    expect(Object.keys(variants ?? {})).toHaveLength(switchIds.length);
     expect(fetchMock).toHaveBeenCalledWith(
       `${tableUrl}?select=id,variant`,
       expect.anything(),

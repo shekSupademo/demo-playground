@@ -1,5 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { appIds, apps, isAppId } from "./registry";
+import {
+  appIds,
+  apps,
+  artifactAppIds,
+  artifactApps,
+  isAppId,
+  switchIds,
+  variantsOf,
+} from "./registry";
+
+describe("artifact apps", () => {
+  it("lists every artifact app id once, in order, after the React apps", () => {
+    expect(artifactApps.map((app) => app.id)).toEqual([...artifactAppIds]);
+    expect(switchIds).toEqual([...appIds, ...artifactAppIds]);
+  });
+
+  it.each(artifactApps)("$id has a note cell for every version", (app) => {
+    expect(app.versions[0].value).toBe("baseline");
+    expect(app.steps.length).toBeGreaterThan(0);
+    for (const row of app.rows) {
+      expect(row.by).toHaveLength(app.versions.length);
+    }
+  });
+});
+
+describe("variantsOf", () => {
+  it("gives React apps a baseline and a variant", () => {
+    expect(variantsOf("plano")).toEqual(["baseline", "variant"]);
+  });
+
+  it("gives level apps an original and three levels", () => {
+    expect(variantsOf("idtrap")).toEqual([
+      "baseline",
+      "level1",
+      "level2",
+      "level3",
+    ]);
+  });
+
+  it("gives switch apps a baseline and a variant", () => {
+    expect(variantsOf("harbor")).toEqual(["baseline", "variant"]);
+  });
+});
 
 describe("registry", () => {
   it("covers every change type from 1 to 63 exactly once", () => {
