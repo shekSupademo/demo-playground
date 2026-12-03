@@ -147,6 +147,10 @@ h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em }
 .dot.ok::after { content: "✓"; color: #fff; font-size: 11px; font-weight: 800 }
 .dot.run { border: 2px solid var(--line-strong); border-top-color: var(--warn); background: none; animation: spin .8s linear infinite }
 @keyframes spin { to { transform: rotate(360deg) } }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start }
+.detail-grid .lines { min-width: 0 }
+.detail-grid .receipt { flex-direction: column-reverse; align-items: flex-start; gap: 14px }
+@media (max-width: 760px) { .detail-grid { grid-template-columns: minmax(0, 1fr) } .detail-grid #receipt-panel { order: -1 } }
 .receipt { display: flex; gap: 20px; flex-wrap: wrap; align-items: center }
 .paper { width: 170px; max-width: 100%; aspect-ratio: 3 / 4; background: #fffdf8; color: #4a4a44; border-radius: 6px; padding: 14px 12px; font-family: var(--mono); font-size: 10px; display: grid; align-content: start; gap: 4px; box-shadow: 0 12px 28px -10px rgb(15 18 24 / .35), 0 0 0 1px rgb(15 18 24 / .06); transform: rotate(-2deg) }
 .paper b { color: #1b1b18 }
@@ -416,14 +420,16 @@ h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em }
           <div><span>Date</span><b>Dec 1 – Dec 3</b></div>
         </div>
       </div>
-      <div class="panel"><h2>Line items</h2><div class="tablewrap"><table class="lines"><thead><tr><th>Category</th><th>Note</th><th style="text-align:right">Amount</th></tr></thead><tbody>
+      <div class="detail-grid">
+      <div class="panel lines-panel"><h2>Line items</h2><div class="tablewrap"><table class="lines"><thead><tr><th>Category</th><th>Note</th><th style="text-align:right">Amount</th></tr></thead><tbody>
         ${lines.map(([c, n, a]) => `<tr data-line="${c}" class="${d.matched && c === "Lodging" ? "matched" : ""}"><td>${c}</td><td>${esc(n)}</td><td class="amt">${money(a)}</td></tr>`).join("")}
       </tbody></table></div></div>
+      <div class="panel" id="receipt-panel"><h2>Receipt</h2><div id="receipt">${d.receiptLoaded ? receiptHtml(d) : `<div class="sk sk-block" style="height:220px"></div>`}</div></div>
+      </div>
       <div class="panel"><h2>Policy checks</h2><div class="checks">
         ${checkNames.map((n, i) => `<div class="check"><span class="dot ${i < d.checks ? "ok" : "run"}"></span>${n}${i < d.checks ? "" : " <em>· checking…</em>"}</div>`).join("")}
       </div></div>
-      <div class="panel" style="min-height:${V() ? 900 : 600}px;align-content:start"><h2>Notes</h2><p class="lede">“Client workshop in Halifax, approved by Ana in advance. Late checkout included.” · Dev</p></div>
-      <div class="panel" id="receipt-panel"><h2>Receipt</h2><div id="receipt">${d.receiptLoaded ? receiptHtml(d) : `<div class="sk sk-block" style="height:220px"></div>`}</div></div>
+      <div class="panel"><h2>Notes</h2><p class="lede">“Client workshop in Halifax, approved by Ana in advance. Late checkout included.” · Dev</p></div>
       <div class="actionbar">
         <span class="status" role="status">${ready ? "Ready to approve" : !checksDone ? "Waiting for policy checks" : "Match the receipt to a line to approve"}</span>
         <div class="confirm" id="confirm">${d.confirming

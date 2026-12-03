@@ -869,7 +869,7 @@ export const artifactApps: ArtifactApp[] = [
       "Wait for the app to load, then click the <b>Expenses</b> tab.",
       "Click <b>Search expenses</b> and type <b>Kestrel</b> (Variant: also press Enter).",
       "Click <b>EX-1188 · Kestrel Hotel</b>.",
-      "Scroll down to <b>Receipt</b> and drag the <b>kestrel-hotel.pdf</b> chip onto the <b>Lodging</b> line.",
+      "Drag the <b>kestrel-hotel.pdf</b> chip onto the <b>Lodging</b> line. The receipt sits beside the line items (above them on narrow windows), so you don't scroll during the drag.",
       "Click <b>Approve expense</b> (Variant: then <b>Approve $1,224.80</b>).",
       'End on the Expenses list with the "EX-1188 approved" toast.',
     ],
@@ -906,7 +906,7 @@ export const artifactApps: ArtifactApp[] = [
       {
         what: "Receipt",
         by: [
-          "Lazy loads 0.6 s after it scrolls into view, HTML5 drag and drop",
+          "Beside the line items, lazy loads 0.6 s after it comes into view, HTML5 drag and drop",
           "Lazy loads after 2 s, pointer-event drag that starts only after a 0.5 s press and hold",
         ],
       },

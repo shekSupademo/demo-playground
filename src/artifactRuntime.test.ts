@@ -142,3 +142,14 @@ describe("namegame", () => {
     expect(hit).toEqual(Array.from({ length: count }, (_, i) => i + 1));
   });
 });
+
+describe("tallyroom", () => {
+  const html = readFileSync(resolve("tallyroom/index.html"), "utf8");
+
+  it("puts the receipt beside the line items, with Lodging first, so the drag needs no scrolling", () => {
+    expect(html).toMatch(
+      /<div class="detail-grid">\s*<div class="panel lines-panel"><h2>Line items[\s\S]*?<\/div>\s*<div class="panel" id="receipt-panel">/,
+    );
+    expect(html).toContain('return [["Lodging"');
+  });
+});
