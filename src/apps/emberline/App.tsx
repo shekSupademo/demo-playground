@@ -1090,6 +1090,12 @@ const questions = [
     favorite: false,
   },
   {
+    category: "Scale Profitably",
+    title: "Which campaigns are profitable enough to double?",
+    about: "Campaigns whose 90-day return can take twice the budget.",
+    favorite: false,
+  },
+  {
     category: "Find Winners",
     title: "Which new ads are already beating the account average?",
     about: "Early winners worth more budget.",
