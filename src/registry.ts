@@ -42,6 +42,7 @@ export const artifactAppIds = [
   "harbor",
   "tallyroom",
   "loomboard",
+  "tillwell",
 ] as const;
 
 export type ArtifactAppId = (typeof artifactAppIds)[number];
@@ -999,6 +1000,44 @@ export const artifactApps: ArtifactApp[] = [
         by: [
           '"Save card" button with a test ID',
           'Split button: "Save" plus a menu arrow ("Save and close")',
+        ],
+      },
+    ],
+  },
+  {
+    id: "tillwell",
+    name: "Tillwell",
+    product: "Billing console",
+    tests: "Edits inside an iframe, and an added table row when columns change",
+    versions: levels([
+      "The app as recorded. Open /tillwell/ directly (not a pinned link) and record here.",
+      "Only the Payments frame changes: INV-1043 is inserted above INV-1042 with the same amount, Download becomes Get PDF, Card on file moves to the frame header, and Refund is removed.",
+      "Only the Customers table changes: Owner is removed and Region is added after Customer, so Plan moves to the 3rd column.",
+      "The Payments frame moves above the Customers table. Nothing inside either changes.",
+    ]),
+    steps: [
+      "On <b>Original</b>, open <b>/tillwell/</b> directly and record: the landing page, <b>Open</b> on <b>Northwind</b>, then <b>Download</b> and <b>Pay now</b> on <b>INV-1042</b> in the Payments frame.",
+      "Add the HTML edits from <code>docs/qa/pr-1762-iframe-column-tests.md</code> in the Supademo repo, then copy the demo once per level.",
+      "Switch the level here, then refresh that level's copy.",
+    ],
+    rowLabel: "Part",
+    rows: [
+      {
+        what: "Customers table",
+        by: [
+          "Customer · Plan · Owner · MRR · Actions",
+          "Unchanged",
+          "Customer · Region · Plan · MRR · Actions",
+          "Unchanged, now below the frame",
+        ],
+      },
+      {
+        what: "Payments frame",
+        by: [
+          "Below the table. INV-1042 (Download, Pay now, Refund), INV-1038 paid, Card on file at the bottom",
+          "INV-1043 above INV-1042, Get PDF, no Refund, Card on file at the top",
+          "Unchanged",
+          "Unchanged, now above the table",
         ],
       },
     ],

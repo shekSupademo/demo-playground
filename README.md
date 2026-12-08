@@ -1,6 +1,6 @@
 # Demo playground
 
-Ten small, independent apps for testing tools that re-record product demos after the UI changes, plus six auto-update tests. Each app covers one category of change, so you can test the categories in parallel. Every app has a **baseline** and a **variant** (the level tests have an **Original** and **Level 1–3**), and the admin page switches each app between them.
+Ten small, independent apps for testing tools that re-record product demos after the UI changes, plus seven auto-update tests. Each app covers one category of change, so you can test the categories in parallel. Every app has a **baseline** and a **variant** (the level tests have an **Original** and **Level 1–3**), and the admin page switches each app between them.
 
 ## Apps
 
@@ -29,6 +29,7 @@ Ported from standalone test artifacts. Each is a plain HTML page whose app code 
 | `/harbor/` | Harbor Ops, shipping console | Shadow DOM, nested iframes, portals and dialogs | Baseline, Variant |
 | `/tallyroom/` | Tallyroom, expense approvals | Delays, lazy loading, long lists, re-renders and drag | Baseline, Variant |
 | `/loomboard/` | Loomboard, project boards | Keyboard, right-click, canvas, rich text and RTL | Baseline, Variant |
+| `/tillwell/` | Tillwell, billing console | Edits inside an iframe, and an added table row when columns change | Original, Level 1–3 |
 
 The pages share `public/artifact-runtime.js`. For the level tests, add `#check` to a link (the admin page's **Check targets**) to see which target each click hit; without it the page shows no answers, so a replay can't read them.
 
