@@ -5,6 +5,7 @@ import {
   artifactAppIds,
   artifactApps,
   isAppId,
+  soloApps,
   switchIds,
   variantsOf,
 } from "./registry";
@@ -21,6 +22,13 @@ describe("artifact apps", () => {
     for (const row of app.rows) {
       expect(row.by).toHaveLength(app.versions.length);
     }
+  });
+});
+
+describe("solo apps", () => {
+  it("keeps single-version apps out of the shared switches", () => {
+    expect(soloApps.map((app) => app.id)).toEqual(["emberline"]);
+    for (const app of soloApps) expect(switchIds).not.toContain(app.id);
   });
 });
 

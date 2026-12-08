@@ -5,6 +5,7 @@ import {
   type ArtifactApp,
   apps,
   artifactApps,
+  soloApps,
   type SwitchId,
   switchIds,
   type Variant,
@@ -105,7 +106,7 @@ export function Admin() {
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-zinc-600">
               Ten independent apps, one per change category, plus six
-              auto-update tests. Switch an app to its variant or level to apply
+              auto-update tests and one single-version clone. Switch an app to its variant or level to apply
               its changes. Visitors see the change on their next page load.
             </p>
           </div>
@@ -231,6 +232,35 @@ export function Admin() {
                   </tbody>
                 </table>
               </details>
+            </section>
+          ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {soloApps.map((app) => (
+            <section
+              key={app.id}
+              aria-labelledby={`app-${app.id}`}
+              data-testid={`app-${app.id}`}
+              className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-5"
+            >
+              <h2 id={`app-${app.id}`} className="text-lg font-semibold">
+                {app.name}{" "}
+                <span className="font-normal text-zinc-500">
+                  · {app.product} · No variant
+                </span>
+              </h2>
+              <p className="text-sm text-zinc-700">
+                <strong className="font-medium">Flow to record:</strong>{" "}
+                {app.flow}
+              </p>
+              <a
+                href={`./${app.id}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline"
+              >
+                Open {app.name} <ExternalLink className="size-3.5" aria-hidden />
+              </a>
             </section>
           ))}
         </div>

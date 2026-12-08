@@ -50,6 +50,16 @@ export type SwitchId = AppId | ArtifactAppId;
 
 export const switchIds: readonly SwitchId[] = [...appIds, ...artifactAppIds];
 
+// Single-version apps: no Supabase row, so they stay out of switchIds.
+export const soloApps = [
+  {
+    id: "emberline",
+    name: "Emberline",
+    product: "Marketing attribution",
+    flow: "On Pulse, open the conversion timing banner. In Attribution Report, open Campaigns, then Ad Sets, change the date range to Oct 1–7, Oct 1–31 and Quarter to Date, and hover a Predicted Future number. In Analyst, filter by Scale Profitably, then schedule an analysis.",
+  },
+] as const;
+
 export type Version = { value: Variant; label: string; about: string };
 
 export type NoteRow = { what: string; by: string[] };

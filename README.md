@@ -32,6 +32,12 @@ Ported from standalone test artifacts. Each is a plain HTML page whose app code 
 
 The pages share `public/artifact-runtime.js`. For the level tests, add `#check` to a link (the admin page's **Check targets**) to see which target each click hit; without it the page shows no answers, so a replay can't read them.
 
+### Single-version apps
+
+| Path | App | Notes |
+|---|---|---|
+| `/emberline/` | Emberline, marketing attribution | No variant and no switch. Listed in `soloApps` in `src/registry.ts`. To add a variant, move it to `appIds` and follow **Add an app**. |
+
 `src/registry.ts` lists every change, with what the baseline and the variant show, and the flow to record in each app. The admin page shows the same table.
 
 ## Admin page
